@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>JSS Noida in 3D | Walk the campus</title>
+<meta name="description" content="Walk, drive or fly through a detailed 3D model of the JSS Noida campus in your browser. Unofficial student concept.">
+<meta name="theme-color" content="#4a1c18">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+  html,body{margin:0;height:100%;background:#2a120f;overflow:hidden}
+  #boot{position:fixed;inset:0;z-index:50;display:grid;place-items:end start;padding:max(6vh,28px) max(6vw,24px);box-sizing:border-box;background:radial-gradient(120% 90% at 78% 12%,#e8a27c 0,#b9604c 26%,#6b2a25 58%,#2a120f 100%);color:#f8ecd9;font-family:Mukta,system-ui,sans-serif;transition:opacity .9s ease}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot .in{width:min(560px,100%);transition:opacity .22s ease}
+  #boot.done .in{opacity:0}
+  #boot h1{font:400 clamp(44px,8vw,92px)/.95 "Rozha One",Georgia,serif;margin:0 0 14px;letter-spacing:-.01em}
+  #boot p{margin:0 0 18px;font-size:18px;line-height:1.45;min-height:1.45em}
+  #boot .bar{height:4px;background:rgba(248,236,217,.24);border-radius:2px;overflow:hidden}
+  #boot .bar i{display:block;height:100%;width:100%;background:#f5b041;transform:scaleX(.02);transform-origin:0 0;transition:transform .35s ease}
+  #boot.fail .bar{display:none}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the JSS Noida campus"></canvas>
+<div id="boot" role="status" aria-live="polite"><div class="in"><h1>JSS Noida</h1><p id="bootmsg">Loading the campus</p><div class="bar"><i id="bootbar"></i></div></div></div>
+<div id="ui"></div>
+<noscript>This 3D campus needs JavaScript.</noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
