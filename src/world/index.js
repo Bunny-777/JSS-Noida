@@ -36,7 +36,7 @@ export async function buildWorld(renderer, q, step) {
   W.pot = new Forest(M, (X.libPlants || []).map((p, i) => ({ sp: i & 1 ? 'potB' : 'potA', e: p.e, n: p.n, h: p.h, s: 1.1, rot: i * 70, v: 0 }))); scene.add(W.pot.group); W.indoor.push(W.pot.group);
   W.grass = [new Grass(T, Math.max(1, q.grass[0]), 22, 1), new Grass(T, Math.max(1, q.grass[1]), 64, 1.35)]; for (const g of W.grass) warm.add(out(g.mesh));
   await step('Parking the scooters', 0.82); W.props = buildProps(M, X, trees); out(W.props.group); warm.add(W.props.group);
-  await step('Calling the students', 0.86); W.people = new People(X); scene.add(W.people.group); warm.add(W.people.group); W.birds = out(birds(18)); W.pools = out(lightPools(X.lamps)); warm.add(W.birds); warm.add(W.pools);
+  await step('Calling the students', 0.86); W.people = new People(X); scene.add(W.people.group); await W.people.crew.load(q.low); warm.add(W.people.group); W.birds = out(birds(18)); W.pools = out(lightPools(X.lamps)); warm.add(W.birds); warm.add(W.pools);
   await step('Opening the paths', 0.9); const col = W.col = new Collision(); for (const b of ground.colliders) col.add(b); for (const k of X.kits) if (!k.pivot) col.add(k.b); col.add(W.hedges.collider); for (const [b, m] of W.props.cols) col.add(b, m);
   for (const t of trees) if (!t.out && TRUNK[t.sp]) col.post(t.e, -t.n, TRUNK[t.sp] * Math.min(1.15, t.s), t.h - 0.2, t.h + (t.sp === 'shrub' || t.sp === 'bloom' ? 0.6 : 3)); col.build(); col.solids = new Solids([...X.masses, ...city.solid], X.decks);
   const floor = (e, n) => { const h = col.height(e, -n, 1.4); return h > 0.9 ? 0.1 : h; }; W.people.settle(col, floor); W.people.ground(floor);
