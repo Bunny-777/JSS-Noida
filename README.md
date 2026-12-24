@@ -56,7 +56,7 @@ It works with `npm run dev` and `npm run preview`, because both run the small se
 npm run build
 ```
 
-This writes the finished site to `dist/` (about 2 MB). Copy that folder to any web server, for example GitHub Pages or a folder on the college site. It needs no database and loads nothing from other sites.
+This writes the finished site to `dist/` (about 16 MB). Copy that folder to any web server, for example GitHub Pages or a folder on the college site. It needs no database and loads nothing from other sites.
 
 To present it from your own laptop, even without internet, run `npm run preview` after building and open the address it prints. Opening `dist/index.html` by double-clicking does not work, because browsers block it.
 
