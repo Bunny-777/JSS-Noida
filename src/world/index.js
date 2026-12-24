@@ -32,7 +32,8 @@ export async function buildWorld(renderer, q, step) {
   const X = W.X = makeContext(M, T), keys = Object.keys(BUILDERS); for (let i = 0; i < keys.length; i++) { const k = keys[i]; if (LABEL[k]) await step(LABEL[k], 0.24 + 0.3 * i / keys.length); BUILDERS[k](X); }
   await step('Hanging the signs', 0.56); const kits = finish(X, q.low ? 4 : 16); for (const g of kits) { scene.add(g); (g.userData.interior ? W.indoor : W.outdoor).push(g); } setCutouts(M, q.msaa); for (const g of kits) warm.add(g); W.detail = new Detail(kits.filter((g) => !g.userData.interior));
   await step('Filling in Sector 62', 0.62); const city = W.city = buildCity(M, T, q); out(city.group); warm.add(city.group);
-  await step('Planting the trees', 0.66); makeLeafMaterial(M, q); setCutouts(M, q.msaa); const trees = W.trees = scatter(city); for (const p of X.plants) trees.push({ sp: p.k & 1 ? 'potB' : 'potA', e: p.x, n: -p.z, h: p.y, s: p.s, rot: 40, v: 0 });
+  await step('Planting the trees', 0.66); makeLeafMaterial(M, q); setCutouts(M, q.msaa); const trees = W.trees = scatter(city).filter((t) => t.e > -30 || t.e < -33 || Math.abs(t.n + 66.4) > 2); // keeps the open stage clear
+  for (const p of X.plants) trees.push({ sp: p.k & 1 ? 'potB' : 'potA', e: p.x, n: -p.z, h: p.y, s: p.s, rot: 40, v: 0 });
   await nextFrame(); W.forest = new Forest(M, trees); out(W.forest.group); warm.add(W.forest.group); await step('Clipping the hedges', 0.76); W.hedges = buildHedges(M); out(W.hedges.group);
   W.pot = new Forest(M, (X.libPlants || []).map((p, i) => ({ sp: i & 1 ? 'potB' : 'potA', e: p.e, n: p.n, h: p.h, s: 1.1, rot: i * 70, v: 0 }))); scene.add(W.pot.group); W.indoor.push(W.pot.group);
   W.grass = [new Grass(T, Math.max(1, q.grass[0]), 22, 1), new Grass(T, Math.max(1, q.grass[1]), 64, 1.35)]; for (const g of W.grass) warm.add(out(g.mesh));

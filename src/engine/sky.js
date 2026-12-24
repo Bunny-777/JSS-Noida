@@ -117,6 +117,7 @@ export class Sky {
     this.dir.copy(useMoon ? u.uMoon.value : this._sd); if (this.dir.y < 0.06) { this.dir.y = 0.06; this.dir.normalize(); }
     const k = useMoon ? smooth(-0.055, -0.16, el) : smooth(-0.055, 0.05, el);
     this.sun.intensity = I * k; this.sun.color.copy(u.uSunCol.value); u.uSunI.value = I;
+    const w = this.wet || 0; u.uCover.value = lerp(this.cover, 1.05, w); if (w) { const g = (q, k, m) => { const y = (q.r * 0.3 + q.g * 0.5 + q.b * 0.2) * m; q.r = lerp(q.r, y * 0.94, k); q.g = lerp(q.g, y, k); q.b = lerp(q.b, y * 1.07, k); }; g(u.uZen.value, 0.85 * w, 1.15); g(u.uHor.value, 0.85 * w, 0.62); g(u.uCl.value, 0.9 * w, 0.5); g(u.uCd.value, 0.9 * w, 0.5); this.sun.intensity *= 1 - 0.86 * w; u.uGlow.value *= 1 - w; this.haze += 0.0035 * w; }
     const s = this.sun.intensity * Math.max(this.dir.y, 0) / Math.PI;
     u.uGround.value.setRGB(0.21 * (s * this.sun.color.r + u.uZen.value.r * 0.8), 0.2 * (s * this.sun.color.g + u.uZen.value.g * 0.8), 0.14 * (s * this.sun.color.b + u.uZen.value.b * 0.8));
     this.scene.fog.color.copy(u.uHor.value).lerp(u.uZen.value, 0.12); this.scene.fog.density = this.haze;

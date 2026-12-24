@@ -97,7 +97,7 @@ export function hostel(L, o) {
   }
   function* exit(p) { yield* L.wait(r() * 40); for (;;) { const D = [...o.door].reverse(); L.show(p, ...D[0], deg + 180); yield* L.walk(p, [...D, ...out.slice().reverse()], 1.2 + r() * 0.3); while (!L.far(p.x, p.y, 14)) yield; p.off_ = 1; yield* L.wait(8 + r() * 30); } }
   for (let i = 0; i < 7; i++) L.start(enter(L.person({ girl: o.girls, bag: 1 }))); for (let i = 0; i < 4; i++) L.start(exit(L.person({ girl: o.girls, bag: i % 2 })));
-  L.start((function* () { let was = false, last = -99; for (;;) { const P = L.pl, d = P && P.mode === 'walk' ? Math.hypot(P.p.x - gx, -P.p.z - gy) : 99, c = d < 2.6; if (c && !was && L.t - last > 25 && !guard.sp && !L.app.talk.p) { last = L.t; guard.hail = 3; if (o.girls) V.line(guard, 'g-stop'); else V.line(guard, 'g-id').then(() => V.line(guard, 'g-ok')); } was = c; yield; } })());
+  L.start((function* () { let was = false, last = -99; for (;;) { const P = L.pl, d = P && P.mode === 'walk' ? Math.hypot(P.p.x - gx, -P.p.z - gy) : 99, c = d < 2.6; if (c && !was && L.t - last > 25 && !guard.sp && !L.app.talk.p) { last = L.t; guard.hail = 3; L.app.task('gate'); if (o.girls) V.line(guard, 'g-stop'); else V.line(guard, 'g-id').then(() => V.line(guard, 'g-ok')); } was = c; yield; } })());
 }
 export const GIRLS = { girls: 1, stop: [-49.4, -300.7], face: -55, in: -2.54, way: [[29, -251.8], [8, -263.4], [-14, -276], [-33, -290]], door: [[-51.8, -302.2], [-54.4, -303.7], [-56.3, -306]] };
 export const BOYS = { girls: 0, pat: 1, stop: [-28.1, 55.8], face: 52.4, in: 2.486, way: [[-36.2, -62], [-36.4, -30], [-36.4, 6], [-34, 19], [-30.4, 31], [-24.6, 41], [-24.4, 50]], door: [[-30.8, 57.9], [-33.4, 59.9], [-34.8, 61]] };
