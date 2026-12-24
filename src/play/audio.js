@@ -22,6 +22,7 @@ export class Audio {
   step(kind, run) { if (!this.ok()) return; const v = (run ? 0.3 : 0.17) * (0.8 + Math.random() * 0.4); if (kind === 'grass') this.burst(1100 + Math.random() * 500, 0.7, 0.13, v * 0.8); else if (kind === 'in') { this.burst(1900, 1.4, 0.06, v * 0.7); this.tone(150, 80, 0, 0.07, v * 0.4); } else { this.burst(700 + Math.random() * 260, 0.9, 0.09, v); this.tone(120, 65, 0, 0.07, v * 0.35); } }
   horn(small) { if (this.ok()) for (const f of small ? [520, 660] : [392, 494]) this.tone(f, f * 0.995, 0, 0.42, 0.09, 'square'); }
   bump(v = 3) { if (this.ok()) { this.burst(180, 0.8, 0.22, Math.min(0.7, 0.14 * v)); this.tone(90, 45, 0, 0.2, 0.2); } }
+  crack(v = 1) { if (this.ok()) { this.burst(1500, 1.1, 0.06, 0.7 * v); this.tone(420, 180, 0, 0.09, 0.22 * v, 'triangle'); } }
   land(v = 1) { if (this.ok()) this.burst(420, 0.8, 0.16, 0.36 * v); }
   kick(v = 1) { if (this.ok() && v > 0.03) { this.burst(240, 0.9, 0.12, 0.5 * v); this.tone(130, 62, 0, 0.12, 0.16 * v); } }
   door() { if (this.ok()) { this.burst(300, 1.2, 0.35, 0.3); this.tone(240, 90, 0.05, 0.3, 0.06, 'sawtooth'); } }

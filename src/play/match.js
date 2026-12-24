@@ -9,21 +9,22 @@ export class Football {
   constructor(players, ball) { this.ball = ball; this.P = players; this.c = [0, 12.2]; this.L = 32.8; this.W = 23; this.idle = 0; this.last = 0; players.forEach((p, i) => { const s = i < 5 ? 1 : -1, h = HOME[i % 5]; Object.assign(p, { s, i: i % 5, hx: h[1], hy: h[0], x: h[1] * s, y: this.c[1] + h[0] * s, vx: 0, vy: 0, cd: 0, top: 5 + (i * 0.37 % 1) * 1.1, h: 0.03, hd: s > 0 ? 1.57 : -1.57 }); }); }
   kick(p, tx, ty, sp, up) { const b = this.ball, bx = b.p.x, by = -b.p.z, d = Math.hypot(tx - bx, ty - by) || 1; b.v.set((tx - bx) / d * sp, up, -(ty - by) / d * sp); b.rest = false; p.cd = 0.55; this.idle = 0; this.last = p.s; this.on?.(bx, by, sp); }
   touch(p) {
-    const b = this.ball, bx = b.p.x, by = -b.p.z, gy = this.c[1] + this.L * p.s, gd = Math.abs(gy - by), foes = this.P.filter((q) => q.s !== p.s), press = Math.min(...foes.map((q) => near(q, bx, by))), R = Math.random;
+    const b = this.ball, bx = b.p.x, by = -b.p.z, gy = this.c[1] + this.L * p.s, gd = Math.abs(gy - by), foes = this.P.filter((q) => q.s !== p.s && !q.off_), press = Math.min(...foes.map((q) => near(q, bx, by))), R = Math.random;
     if (p.i === 0) return this.kick(p, bx + (R() - 0.5) * 22, by + p.s * 20, 14 + R() * 3, 4.5);
     if (gd < 17 && Math.abs(bx) < 13) return this.kick(p, (R() - 0.5) * 8.2, gy, 13 + R() * 5, 1 + R() * 2.6);
     if (press < 2.6 || R() < 0.22) {
-      let best = null, bs = -1e9; for (const q of this.P) { if (q.s !== p.s || q === p || !q.i) continue; const d = near(q, bx, by), open = Math.min(...foes.map((f) => near(f, q.x, q.y))), s = (q.y - by) * p.s * 0.7 + open * 1.1 - Math.abs(d - 12) * 0.5 + R() * 4; if (s > bs) { bs = s; best = q; } }
+      let best = null, bs = -1e9; for (const q of this.P) { if (q.s !== p.s || q === p || !q.i || q.off_) continue; const d = near(q, bx, by), open = Math.min(...foes.map((f) => near(f, q.x, q.y))), s = (q.y - by) * p.s * 0.7 + open * 1.1 - Math.abs(d - 12) * 0.5 + R() * 4; if (s > bs) { bs = s; best = q; } }
       const d = near(best, bx, by); return this.kick(p, best.x + best.vx * 0.7, best.y + best.vy * 0.7 + p.s * 1.5, clamp(d * 0.95 + 3.4, 6, 16), d > 15 ? 3.2 : 0.5);
     }
     const f = foes.reduce((a, q) => (near(q, bx, by) < near(a, bx, by) ? q : a)), side = f.x > bx ? -1 : 1; this.kick(p, bx * 0.86 + side * (press < 6 ? 3 : 0.6), by + p.s * 6, Math.hypot(p.vx, p.vy) * 0.8 + 3, 0.25); p.cd = 0.3;
   }
   update(dt) {
     const b = this.ball, bx = b.p.x, by = -b.p.z, c = this.c, gl = by - c[1]; this.idle += dt;
-    if (Math.abs(gl) > this.L + 0.2 && Math.abs(bx) < 3.7 && b.p.y < 2.5 && !this.goal) this.goal = 2.4; // in the net
+    if (Math.abs(gl) > this.L + 0.2 && Math.abs(bx) < 3.7 && b.p.y < 2.5 && !this.goal) { this.goal = 2.4; this.scored?.(Math.sign(gl)); } // in the net
     if (this.goal) { if (Math.abs(gl) > this.L + 1.5) { b.v.x *= 0.7; b.v.z = 0; } this.goal -= dt; if (this.goal <= 0) this.reset(); } else if (this.idle > 9 || Math.abs(bx) > this.W + 16 || Math.abs(gl) > this.L + 14) this.reset();
-    const lead = clamp(Math.hypot(b.v.x, b.v.z) * 0.06, 0, 0.7), px = bx + b.v.x * lead, py = by - b.v.z * lead, ch = {}; for (const s of [1, -1]) { let bd = 1e9; for (const p of this.P) if (p.s === s && p.i) { const d = near(p, px, py) * (p.ch ? 0.82 : 1); if (d < bd) { bd = d; ch[s] = p; } } }
+    const lead = clamp(Math.hypot(b.v.x, b.v.z) * 0.06, 0, 0.7), px = bx + b.v.x * lead, py = by - b.v.z * lead, ch = {}; for (const s of [1, -1]) { let bd = 1e9; for (const p of this.P) if (p.s === s && p.i && !p.off_) { const d = near(p, px, py) * (p.ch ? 0.82 : 1); if (d < bd) { bd = d; ch[s] = p; } } }
     for (const p of this.P) {
+      if (p.off_) continue; if (p.al > 0) { p.at += dt; if (p.at > p.al) { p.al = 0; p.pose = 0; } }
       p.ch = ch[p.s] === p; let tx, ty, top = 3.2;
       if (this.goal) { tx = p.hx * p.s; ty = c[1] + p.hy * p.s * 0.95; top = 2; } else if (p.i === 0) { const g = c[1] - this.L * p.s, close = Math.abs(by - g) < 9 && Math.abs(bx) < 9; tx = close ? px : clamp(bx * 0.3, -2.8, 2.8); ty = close ? py : g + p.s * 1.4; top = close ? 5 : 2.6; }
       else if (p.ch) { tx = px - p.s * 0 ; ty = py - p.s * 0.35; top = p.top; } else { tx = clamp(p.hx * p.s * 1.1 + bx * 0.4, -this.W, this.W); ty = c[1] + clamp(p.hy * p.s * 0.72 + gl * 0.62 + p.s * (this.last === p.s ? 5 : -2), -this.L + 5, this.L - 5); }

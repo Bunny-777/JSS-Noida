@@ -17,6 +17,7 @@ export class Player {
   update(dt, cart) {
     this.lookYaw += wrap(this.yaw - this.lookYaw) * (1 - Math.exp(-34 * dt)); this.lookPitch = damp(this.lookPitch, this.pitch, 34, dt); const i = this.in;
     if (this.mode === 'drive' && cart) return this.drive(dt, cart);
+    if (this.mode === 'game') { this.speed = 0; return; }
     if (this.mode === 'sit') { this.speed = 0; return this.head(this.seat, dt, 60); }
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); let mx = cy * i.y + sy * i.x, mz = -sy * i.y + cy * i.x; const l = Math.hypot(mx, mz), a = Math.min(1, l); if (l > 0) { mx /= l; mz /= l; }
     if (this.mode === 'fly' && this.glide) return this.descend(dt);

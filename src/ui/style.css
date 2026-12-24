@@ -179,3 +179,10 @@ body.touch .card.auto{padding:14px 18px 15px}body.touch .card.auto h2{font-size:
 body.touch .talk{bottom:auto;top:calc(76px + var(--sat))}
 @media (prefers-reduced-motion:reduce){.talk,.talk.rec .mic i{animation:none}}
 .talking .hint,.talking .prompt{display:none!important}
+.game{position:absolute;left:50%;top:calc(16px + var(--sat));transform:translateX(-50%);display:grid;justify-items:center;min-width:300px;max-width:calc(100vw - 32px);padding:10px 24px 12px;border-radius:12px;background:rgba(53,21,18,.88);color:#fff6e6;text-align:center;overflow:hidden}
+.game[hidden]{display:none}.game .gn{font-size:14px;opacity:.8}.game .gs{font-size:38px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}.game .gu{font-size:14px;opacity:.85}.game .gm{margin:6px 0 0;font-size:16px;font-weight:500}
+.game .gb{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--gold);transform:scaleX(0);transform-origin:left}
+.bigmsg{position:absolute;left:50%;top:34vh;transform:translateX(-50%);font-family:'Rozha One',serif;font-size:min(15vw,110px);line-height:1;color:#ffd98a;text-shadow:0 4px 28px rgba(20,8,4,.7);pointer-events:none;animation:big 1.5s var(--ease) both;white-space:nowrap}
+@keyframes big{0%{opacity:0;scale:.6}15%{opacity:1;scale:1.05}25%{scale:1}75%{opacity:1}100%{opacity:0;scale:1.04}}
+@media (prefers-reduced-motion:reduce){.bigmsg{animation-duration:1.5s;animation-name:none}}
+.gaming .prompt{display:none!important}
