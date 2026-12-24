@@ -12,7 +12,7 @@ import { PLACES, byId } from './data/places.js';
 import { Player } from './play/player.js';
 import { Cart } from './play/cart.js';
 import { Ride } from './play/ride.js';
-import { Life, parking, rounds } from './play/life.js';
+import { Life, parking, rounds, hostel, GIRLS, BOYS } from './play/life.js';
 import { NAMES } from './world/cars.js';
 import { Router } from './play/route.js';
 import { Audio } from './play/audio.js';
@@ -48,7 +48,7 @@ class App {
     const p = this.player = new Player(this.camera, W.col); p.on = { step: (run) => this.audio.step(this.inside ? 'in' : this.grass(p.p.x, -p.p.z) > 0.35 ? 'grass' : 'road', run), land: () => this.audio.land(), jump: () => {}, down: () => this.ui.meter(null) };
     this.carts = [[84, -98.9, 180], [6.5, -113, 135], [-45.6, 236, 90]].map((c) => { const k = new Cart(W.M, W.col, ...c); this.scene.add(k.g); W.outdoor.push(k.g); return k; });
     this.balls = [new Ball('foot', 0, 12.2, W.col), new Ball('foot', -25, -31, W.col), new Ball('basket', 80, -6, W.col)]; this.match = new Football(W.people.eleven, this.balls[0]); this.match.on = (e, n, sp) => { const c = this.camera.position, d = Math.hypot(e - c.x, n + c.z, c.y); this.audio.kick(Math.min(1, sp / 14) * Math.max(0, 1 - d / 75)); }; this.hoops = new Hoops(W.people.hoops, W.col); for (const b of [...this.balls, this.hoops.ball]) { this.scene.add(b.mesh); W.outdoor.push(b.mesh); }
-    this.trail = new Trail(); this.scene.add(this.trail.mesh); W.outdoor.push(this.trail.mesh); this.router = new Router(W.col, (e, n) => this.grass(e, n)); this.ui = new UI(this); this.voices = new Voices(this); this.chatter = new Chatter(this.voices, W.people.groups); this.talk = new Talk(this); this.tour = new Tour(this); this.life = new Life(this); parking(this.life); rounds(this.life); this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.dir = new THREE.Vector3(); this.v = new THREE.Vector3(); this.makeActs(); for (const k in this.s) this.set(k, this.s[k], true); this.setInside(false); this.applyQ(); this.audio.set(this.s.sound, this.s.vol); this.ui.soundIcon(this.s.sound);
+    this.trail = new Trail(); this.scene.add(this.trail.mesh); W.outdoor.push(this.trail.mesh); this.router = new Router(W.col, (e, n) => this.grass(e, n)); this.ui = new UI(this); this.voices = new Voices(this); this.chatter = new Chatter(this.voices, W.people.groups); this.talk = new Talk(this); this.tour = new Tour(this); this.life = new Life(this); parking(this.life); rounds(this.life); hostel(this.life, GIRLS); hostel(this.life, BOYS); this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.dir = new THREE.Vector3(); this.v = new THREE.Vector3(); this.makeActs(); for (const k in this.s) this.set(k, this.s[k], true); this.setInside(false); this.applyQ(); this.audio.set(this.s.sound, this.s.vol); this.ui.soundIcon(this.s.sound);
     await step('Warming up the graphics', 0.95); this.resize(); shotCam(this.camera, byId.ab1, 0); r.setRenderTarget(this.post.main); try { await Promise.race([r.compileAsync(this.scene, this.camera), new Promise((q) => setTimeout(q, 25000))]); } catch { /* compiled on first use instead */ } r.setRenderTarget(null); await step('Ready', 1);
     this.bind(); this.hi = 0; this.ht = 0; this.state = 'home'; const h = this.readHash(); this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); await nextFrame(); await nextFrame(); await nextFrame(); $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 1000); if (h) this.enter(h); window.APP = this;
   }

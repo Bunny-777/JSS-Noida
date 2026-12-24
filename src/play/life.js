@@ -1,4 +1,4 @@
-import { clamp, lerp, TAU } from '../engine/util.js';
+import { clamp, lerp } from '../engine/util.js';
 import { DO } from '../world/pose.js';
 import { PAINTS } from '../world/cars.js';
 
@@ -81,4 +81,23 @@ export function rounds(L) {
   const C = [[88.8, -104.2], [-87.6, -104.4], [-87.9, -112], [-91.2, -190], [-91.6, -244], [-86, -245.2], [-50, -245.7], [40, -246], [86, -245.6], [88.5, -240], [89.8, -110]], ring = [[0, -104.3], ...C.slice(1), C[0], [0.5, -104.3]], T = track(ring, 6), r = L.r;
   for (const [k, s, vm, g] of [['scooty', 40, 6.2, 1], ['city', 180, 6.5], ['scooty', 330, 6.6, 0], ['thar', 470, 6.2]]) { const v = L.cars.add({ k, e: 0, n: -104, deg: 180, col: r.pick(PAINTS[k]) }); v.busy = 1; if (k === 'scooty') { const p = v.rider = L.person({ girl: g, bag: 1 }); p.pose = DO.ride; p.helmet = 1; p.rider = 1; p.off_ = 0; } L.start((function* () { let q = s; for (;;) { yield* L.drive(v, T, q, T.L - 1.5, vm); q = 1.5; } })()); }
 }
-void TAU;
+
+/**
+ * Coming home to the hostel: students queue at the gate with their bags, the guard looks at the ID card and into the bag
+ * (and pats the boys down), then they go in. Others leave for class.
+ */
+export function hostel(L, o) {
+  const r = L.r, [gx, gy] = o.stop, A = o.face * Math.PI / 180, guard = L.people.add({ x: gx + Math.cos(A) * (o.pat ? 0.95 : 1.5), y: gy + Math.sin(A) * (o.pat ? 0.95 : 1.5), deg: o.face + 180, pose: 0, guard: 1, h: 0.1 }), line = [], V = L.app.voices, near = () => L.app.state === 'play' && !L.far(gx, gy, 15) && !L.app.talk.p; guard.turn = 0; guard.h = clamp(L.col.height(guard.x, -guard.y, 1.4), 0, 0.6); L.people.add({ x: gx - Math.cos(A) * 2.1 + Math.cos(o.in) * 1.2, y: gy - Math.sin(A) * 2.1 + Math.sin(o.in) * 1.2, deg: o.in * 57.3 + 180, pose: 9, guard: 1, h: guard.h });
+  const say = (id) => (near() && !guard.sp ? V.line(guard, id) : null), deg = o.in * 57.2958, out = o.way.map(([e, n], i, W) => { const q = W[Math.min(i + 1, W.length - 1)], p = W[Math.max(0, i - 1)], a = Math.atan2(q[1] - p[1], q[0] - p[0]); return [e + Math.sin(a) * 1.5, n - Math.cos(a) * 1.5]; });
+  function* enter(p) {
+    yield* L.wait(r() * 34); for (;;) {
+      while (!L.far(...o.way[0], 16) || line.length > 4) yield; L.show(p, ...o.way[0], deg); let q = 0; yield* L.walk(p, [...o.way, [gx, gy]], 1.15 + r() * 0.35, (s, T) => { if (!q && T.L - s < 9) { q = 1; line.push(p); } return q ? s > T.L - line.indexOf(p) * 1.15 - 0.1 && line[0] !== p : false; }); if (line[0] !== p) { line.splice(line.indexOf(p), 1); line.unshift(p); }
+      yield* L.turn(p, o.face); say('g-id'); p.pose = DO.phone; yield* L.wait(1.9); if (o.pat) { p.pose = DO.frisk; guard.pose = DO.check; for (let t = 0; t < 2.6; t += L.dt) { guard.at = t; yield; } guard.pose = 0; } if (r() < 0.55) { say('g-bag'); p.pose = DO.book; guard.pose = o.pat ? DO.check : DO.arms; for (let t = 0; t < 2.2; t += L.dt) { guard.at = t * 0.6; yield; } guard.pose = 0; } say(L.app.time > 21 && L.app.time < 23.5 && r() < 0.5 ? 'g-late' : 'g-ok'); p.pose = 0; yield* L.wait(0.7); line.shift(); yield* L.walk(p, [[gx, gy], ...o.door]); p.off_ = 1; yield* L.wait(4 + r() * 26);
+    }
+  }
+  function* exit(p) { yield* L.wait(r() * 40); for (;;) { const D = [...o.door].reverse(); L.show(p, ...D[0], deg + 180); yield* L.walk(p, [...D, ...out.slice().reverse()], 1.2 + r() * 0.3); while (!L.far(p.x, p.y, 14)) yield; p.off_ = 1; yield* L.wait(8 + r() * 30); } }
+  for (let i = 0; i < 7; i++) L.start(enter(L.person({ girl: o.girls, bag: 1 }))); for (let i = 0; i < 4; i++) L.start(exit(L.person({ girl: o.girls, bag: i % 2 })));
+  L.start((function* () { let was = false, last = -99; for (;;) { const P = L.pl, d = P && P.mode === 'walk' ? Math.hypot(P.p.x - gx, -P.p.z - gy) : 99, c = d < 2.6; if (c && !was && L.t - last > 25 && !guard.sp && !L.app.talk.p) { last = L.t; guard.hail = 3; if (o.girls) V.line(guard, 'g-stop'); else V.line(guard, 'g-id').then(() => V.line(guard, 'g-ok')); } was = c; yield; } })());
+}
+export const GIRLS = { girls: 1, stop: [-49.4, -300.7], face: -55, in: -2.54, way: [[29, -251.8], [8, -263.4], [-14, -276], [-33, -290]], door: [[-51.8, -302.2], [-54.4, -303.7], [-56.3, -306]] };
+export const BOYS = { girls: 0, pat: 1, stop: [-28.1, 55.8], face: 52.4, in: 2.486, way: [[-36.2, -62], [-36.4, -30], [-36.4, 6], [-34, 19], [-30.4, 31], [-24.6, 41], [-24.4, 50]], door: [[-30.8, 57.9], [-33.4, 59.9], [-34.8, 61]] };
