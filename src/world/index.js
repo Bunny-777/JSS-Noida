@@ -13,6 +13,7 @@ import { makeLeafMaterial } from './flora.js';
 import { scatter, Forest, buildHedges, Grass } from './plants.js';
 import { buildProps } from './props.js';
 import { People, birds } from './people.js';
+import { Cars } from './cars.js';
 import { lightPools } from './extras.js';
 import { Detail } from '../engine/lod.js';
 
@@ -35,11 +36,11 @@ export async function buildWorld(renderer, q, step) {
   await nextFrame(); W.forest = new Forest(M, trees); out(W.forest.group); warm.add(W.forest.group); await step('Clipping the hedges', 0.76); W.hedges = buildHedges(M); out(W.hedges.group);
   W.pot = new Forest(M, (X.libPlants || []).map((p, i) => ({ sp: i & 1 ? 'potB' : 'potA', e: p.e, n: p.n, h: p.h, s: 1.1, rot: i * 70, v: 0 }))); scene.add(W.pot.group); W.indoor.push(W.pot.group);
   W.grass = [new Grass(T, Math.max(1, q.grass[0]), 22, 1), new Grass(T, Math.max(1, q.grass[1]), 64, 1.35)]; for (const g of W.grass) warm.add(out(g.mesh));
-  await step('Parking the scooters', 0.82); W.props = buildProps(M, X, trees); out(W.props.group); warm.add(W.props.group);
+  await step('Parking the scooters', 0.82); W.cars = new Cars(); W.props = buildProps(M, X, trees, W.cars); out(W.props.group); warm.add(W.props.group); out(W.cars.group); await W.cars.load(q.low); warm.add(W.cars.group);
   await step('Calling the students', 0.86); W.people = new People(X); scene.add(W.people.group); await W.people.crew.load(q.low); warm.add(W.people.group); W.birds = out(birds(18)); W.pools = out(lightPools(X.lamps)); warm.add(W.birds); warm.add(W.pools);
   await step('Opening the paths', 0.9); const col = W.col = new Collision(); for (const b of ground.colliders) col.add(b); for (const k of X.kits) if (!k.pivot) col.add(k.b); col.add(W.hedges.collider); for (const [b, m] of W.props.cols) col.add(b, m);
   for (const t of trees) if (!t.out && TRUNK[t.sp]) col.post(t.e, -t.n, TRUNK[t.sp] * Math.min(1.15, t.s), t.h - 0.2, t.h + (t.sp === 'shrub' || t.sp === 'bloom' ? 0.6 : 3)); col.build(); col.solids = new Solids([...X.masses, ...city.solid], X.decks);
-  const floor = (e, n) => { const h = col.height(e, -n, 1.4); return h > 0.9 ? 0.1 : h; }; W.people.settle(col, floor); W.people.ground(floor);
+  const floor = (e, n) => { const h = col.height(e, -n, 1.4); return h > 0.9 ? 0.1 : h; }; W.cars.settle(col); W.people.settle(col, floor, W.cars); W.people.ground(floor);
   // soft indoor bounce light for the library
   { const s = new THREE.Scene(), c = [0.86, 0.78, 0.66], f = (r, g, b, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r * k, g * k, b * k), side: THREE.BackSide }); s.add(new THREE.Mesh(new THREE.BoxGeometry(20, 7, 20), [f(...c, 0.62), f(...c, 0.62), f(1, 0.97, 0.9, 1.5), f(0.7, 0.55, 0.42, 0.4), f(...c, 0.62), f(...c, 0.62)])); W.roomEnv = sky.pmrem.fromScene(s, 0.05, 0.1, 100).texture; }
   return W;

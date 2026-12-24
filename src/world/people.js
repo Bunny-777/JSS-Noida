@@ -44,9 +44,9 @@ export class People {
   /** Where a walker is: route position s, moved sideways by the walker's own offsets. Returns [east, north, heading, height]. */
   at(p) { const S = p.S, f = clamp(p.s / 0.8, 0, S.length - 1.001), i = Math.floor(f), t = f - i, j = Math.min(S.length - 1, i + 1), a = S[i], b = S[j], O = p.O, o = O ? lerp(O[i], O[j], t) : p.off, sn = Math.sin(a.ang), cs = Math.cos(a.ang); return [lerp(a.x, b.x, t) - sn * o, lerp(a.y, b.y, t) + cs * o, a.ang + (O ? Math.atan((O[j] - O[i]) / 0.8) : 0), p.G ? lerp(p.G[i], p.G[j], t) : 0.1]; }
   update(dt, eye, fr, player) {
-    const C = this.crew, R = this.range, T = U.time.value; if (!C.ch.length) return; C.begin(); this.near = null; const close = this.close = []; let nd = 9; if (this.todo?.length) this.lead(this.todo.pop());
+    const C = this.crew, R = this.range, T = U.time.value; if (!C.ch.length) return; C.begin(); this.fn = (this.fn || 0) + 1; this.near = null; const close = this.close = []; let nd = 9; if (this.todo?.length) this.lead(this.todo.pop());
     for (const p of this.a) {
-      if (p.rank > this.k || (!p.me && !!p.zone !== this.inside)) continue;
+      if (p.off_ || p.rank > this.k || (!p.me && !!p.zone !== this.inside)) continue;
       let x = p.x, y = p.y, deg = p.deg, w = 0;
       if (p.me) { const s = this.self; if (!s) continue; x = s.e; y = s.n; deg = s.deg; p.h = s.h; p.pose = s.pose; p.t = s.pose === 1 ? 1 : 0; w = s.w; p.ph += s.v * dt * (s.w > 1.2 ? 3.4 : 4.5); }
       else if (p.S) {
@@ -56,15 +56,15 @@ export class People {
         p.ph += p.v * p.go * dt * (p.run ? 3.4 : 4.5); let dh = (p.stay && player ? Math.atan2(-player.z - y, player.x - x) : h) - (p.hd ?? h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.hd = (p.hd ?? h) + dh * Math.min(1, dt * 5); deg = p.hd * 180 / Math.PI;
       } else if (p.ctl) w = p.w; else if (p.stay && player && p.lat === undefined && !p.seat) { const a = Math.atan2(-player.z - y, player.x - x) - deg * Math.PI / 180, q = Math.atan2(Math.sin(a), Math.cos(a)); p.deg0 ??= p.deg; if (Math.abs(q) > 0.25) { p.deg += q * 57.3 * Math.min(1, dt * 4); deg = p.deg; p.ph += dt * 5; w = Math.min(0.35, Math.abs(q)); } } else if (p.lat !== undefined) { const a = p.deg * Math.PI / 180; x = p.x - Math.sin(a) * p.lat - Math.cos(a) * 0.02; y = p.y + Math.cos(a) * p.lat; }
       const D = Math.hypot(x - eye.x, -y - eye.z); if (D > R) continue; this.sp.center.set(x, (p.h || 0) + 0.9, -y); this.sp.radius = 1.2 + (D < 40 ? 4 : 0); if (!fr.intersectsSphere(this.sp)) continue;
-      const l = D < this.lod ? 0 : D < this.lod * 3.4 ? 1 : 2; this.m.compose(this.v.set(x, (p.S ? p.gy ?? 0.1 : p.h || 0), -y), this.q.setFromAxisAngle(this.up, deg * Math.PI / 180), this.s.setScalar(p.hs)); p.wx = x; p.wy = y; p.wd = deg; p.D = D;
+      const l = D < this.lod ? 0 : D < this.lod * 3.4 ? 1 : 2; this.m.compose(this.v.set(x, (p.S ? p.gy ?? 0.1 : p.h || 0), -y), this.q.setFromAxisAngle(this.up, deg * Math.PI / 180), this.s.setScalar(p.hs)); p.wx = x; p.wy = y; p.wd = deg; p.D = D; p.fn = this.fn;
       if (player && !p.me && p.turn !== 0 && D < 5 && !p.ctl) { const a = Math.atan2(-player.z - y, player.x - x) - deg * Math.PI / 180, q = Math.atan2(Math.sin(a), Math.cos(a)); p.look = Math.abs(q) < 1.7 && (p.hail > 0 || D < 2.6) ? q : p.eyeing ?? null; } else p.look = p.eyeing ?? null; if (p.hail > 0) p.hail -= dt;
       C.put(p, this.m, l, w, p.pose || 0, T, dt); if (l === 0 || p.mouth) { const [jx, jy, jz] = C.joint('head'), c = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180); p.hx_ = x + (jx * c + jz * sn) * p.hs; p.hy_ = (p.S ? p.gy ?? 0.1 : p.h || 0) + (jy + 0.12) * p.hs; p.hn_ = y - (-jx * sn + jz * c) * p.hs; } if (D < 3 && !p.me) close.push(p); if (D < nd && !p.me) { nd = D; this.near = p; }
     }
     C.end();
   }
   /** Once collision data exists: move anyone standing inside something, and queue the walking routes for lead(). */
-  settle(col, floor) {
-    const o = {}, v = new THREE.Vector3(), hit = this.hit = (x, y, r, g = 0.1) => { v.set(x, g + Math.max(0.5, r + 0.12), -y); col.capsule(v, r, 1.1, o); return o.wall > 0.02 || o.dy > 0.02; };
+  settle(col, floor, cars) {
+    const o = {}, v = new THREE.Vector3(), hit = this.hit = (x, y, r, g = 0.1) => { v.set(x, g + Math.max(0.5, r + 0.12), -y); col.capsule(v, r, 1.1, o); return o.wall > 0.02 || o.dy > 0.02 || !!cars?.at(x, y, r); };
     for (const p of this.a) {
       if (p.zone || p.me || p.ctl || p.S || p.pose === 1 || !hit(p.x, p.y, 0.26, floor(p.x, p.y))) continue;
       search: for (let r = 0.25; r < 2.6; r += 0.25) for (let k = 0; k < 12; k++) { const x = p.x + Math.cos(k * TAU / 12) * r, y = p.y + Math.sin(k * TAU / 12) * r; if (!hit(x, y, 0.3, floor(x, y)) && !this.a.some((q) => q !== p && !q.S && Math.hypot(q.x - x, q.y - y) < 0.5)) { p.x = x; p.y = y; break search; } }

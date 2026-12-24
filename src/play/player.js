@@ -3,7 +3,7 @@ import { clamp, lerp, smooth } from '../engine/util.js';
 
 export const STEP = 0.44; // the highest edge one simply steps onto
 const R = 0.28, H = 1.74, EYE = 1.62, _o2 = {}, _o3 = {}, _f = new THREE.Vector3(), _w = new THREE.Vector3(), _o = {}, _p = new THREE.Vector3(), _q = new THREE.Vector3(), _was = new THREE.Vector3();
-const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const EYES = [-0.16, 1.46, 0.3], damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Walking, flying and driving; owns the camera while the visitor is in control. */
 export class Player {
@@ -53,6 +53,6 @@ export class Player {
   drive(dt, k) {
     k.update(dt, this.in); this.p.copy(k.p); this.speed = Math.abs(k.s); const turn = wrap(k.yaw - (this.kyaw ?? k.yaw)); this.yaw += turn; this.lookYaw += turn; this.kyaw = k.yaw;
     if (Math.abs(k.s) > 1 && performance.now() - (this.looked || 0) > 1400) { this.yaw += wrap(k.yaw - this.yaw) * (1 - Math.exp(-1.6 * dt)); this.pitch = damp(this.pitch, this.third ? -0.12 : -0.05, 1.5, dt); }
-    const s = Math.sin(k.yaw), c = Math.cos(k.yaw); if (this.third) { const d = this.dist; this.dist = 5.2; this.head(_p.set(k.p.x, k.p.y + 1.55, k.p.z), dt, 66 + Math.min(8, this.speed * 0.8)); this.dist = d; } else { _p.set(k.p.x - c * 0.16 + s * 0.3, k.p.y + 1.46 + k.jolt, k.p.z + s * 0.16 + c * 0.3); this.cam.position.copy(_p); this.aim(dt, 68 + Math.min(6, this.speed * 0.6)); }
+    const s = Math.sin(k.yaw), c = Math.cos(k.yaw); if (this.third) { const d = this.dist; this.dist = k.back || 5.2; this.head(_p.set(k.p.x, k.p.y + (k.top || 1.55), k.p.z), dt, 66 + Math.min(8, this.speed * 0.8)); this.dist = d; } else { const [ex, ey, ez] = k.eye || EYES; _p.set(k.p.x + c * ex + s * ez, k.p.y + ey + k.jolt, k.p.z - s * ex + c * ez); this.cam.position.copy(_p); this.aim(dt, 68 + Math.min(6, this.speed * 0.6)); }
   }
 }

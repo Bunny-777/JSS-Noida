@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { InstSet, model, place } from './instances.js';
-import { car, scooter, bike, bicycle, cart } from './vehicles.js';
+import { bike, bicycle, cart } from './vehicles.js';
+import { PAINTS } from './cars.js';
 import { canvasTex } from '../engine/textures.js';
 import { rgb } from '../engine/geo.js';
 import { U } from '../engine/materials.js';
@@ -8,7 +9,7 @@ import { rng, TAU, samplePath } from '../engine/util.js';
 import { LAMPS_ARM, LAMPS_GLOBE, BENCHES, BINS, BAYS } from '../data/layout.js';
 import { COURT } from './plants.js';
 
-const PAINT = ['#f2f2ef', '#f2f2ef', '#eceae4', '#b9bdc1', '#b9bdc1', '#7d8286', '#3b3f44', '#1b1c1f', '#8e1a1f', '#23406e', '#6b4a35', '#c9c2b2', '#4a6c8a'];
+const MIX = ['swift', 'swift', 'swift', 'city', 'city', 'brezza', 'brezza', 'thar', 'scorpio', 'fortuner'];
 const TWO = ['#1c1d20', '#1c1d20', '#7c1519', '#23406e', '#5d6368', '#e9e7e1', '#2f5d4c', '#a9adb0', '#34363a'];
 
 /** National flag, three by two, drawn to the usual proportions. */
@@ -25,7 +26,7 @@ function flag(M) {
   m.onBeforeCompile = wave; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = wave; const mesh = new THREE.Mesh(g, m); mesh.customDepthMaterial = d; mesh.castShadow = true; mesh.frustumCulled = false; M.flag = m; return mesh;
 }
 
-export function buildProps(M, X, trees) {
+export function buildProps(M, X, trees, cars) {
   const group = new THREE.Group(), sets = [], cols = [], r = rng(4242); group.name = 'props';
   const add = (name, fn, list, o = {}) => { if (!list.length) return null; const g = model(name, M, fn), s = new InstSet(name, M, g, list, { ...o, tint: o.tint?.map((k) => M[k]) }); sets.push(s); group.add(s.group); if (o.solid !== false) for (const l of list) cols.push([g.builder, l.m || l]); return s; };
   const at = (e, n, deg = 0, h = 0, s = 1) => place(e, n, h, deg, s);
@@ -52,15 +53,15 @@ export function buildProps(M, X, trees) {
   const fl = flag(M); fl.position.set(-0.44, 12.25, 113); fl.rotation.y = -0.35; group.add(fl);
 
   // --- parked vehicles ------------------------------------------------------------------------
-  const C = { hatch: [], sedan: [], suv: [] }, S = [], B = [], Y = [], clear = (e, n, m) => !trees.some((t) => Math.hypot(t.e - e, t.n - n) < m), pc = (e, n, deg) => { const k = r() < 0.5 ? 'hatch' : r() < 0.5 ? 'sedan' : 'suv'; C[k].push({ m: at(e + (r() - 0.5) * 0.25, n + (r() - 0.5) * 0.3, deg + (r() < 0.25 ? 180 : 0) + (r() - 0.5) * 3), c: rgb(r.pick(PAINT)) }); };
+  const B = [], Y = [], clear = (e, n, m) => !trees.some((t) => Math.hypot(t.e - e, t.n - n) < m), pc = (e, n, deg, row) => { const k = r.pick(MIX), v = cars.add({ k, e: e + (r() - 0.5) * 0.25, n: n + (r() - 0.5) * 0.3, deg: deg + (r() < 0.2 && !row ? 180 : 0) + (r() - 0.5) * 3, col: r.pick(PAINTS[k]) }); return v; };
   for (let n = -111.4; n < -92; n += 2.75) if (r() < 0.82) pc(-95.6, n, 180);
-  for (const [n, d] of [[-119.5, 90], [-131.5, -90], [-137, 90], [-149.6, -90]]) for (let e = 35; e < 80; e += 2.75) if (r() < 0.62 && clear(e, n, 2.35)) pc(e, n, d);
+  for (const [n, d] of [[-119.5, 90], [-131.5, -90], [-137, 90], [-149.6, -90]]) for (let e = 35; e < 80; e += 2.75) if (clear(e, n, 2.35)) { const b = { e, n, d, v: r() < 0.62 ? pc(e, n, d, 1) : null }; cars.bays.push(b); }
   for (const p of BAYS) { const dx = p.b[0] - p.a[0], dy = p.b[1] - p.a[1], l = Math.hypot(dx, dy), nx = -dy / l * p.side, ny = dx / l * p.side, a = Math.atan2(ny, nx) * 180 / Math.PI; for (let i = 0; i < p.n; i++) if (r() < 0.6) { const t = (i + 0.5) / p.n; pc(p.a[0] + dx * t + nx * p.d * 0.52, p.a[1] + dy * t + ny * p.d * 0.52, a); } }
   for (const [e, n, d] of [[-86.8, -170, 90], [80.4, -108.6 - 4.4, 0], [57, -245, 180], [-60, -244.9, 180]]) if (clear(e, n, 2)) pc(e, n, d);
-  const two = (e, n, d) => (r() < 0.62 ? S : B).push({ m: at(e, n, d + (r() - 0.5) * 8), c: rgb(r.pick(TWO)) });
+  const two = (e, n, d) => { const w = r() < 0.62, a = d + (r() - 0.5) * 8; if (w) cars.add({ k: 'scooty', e, n, deg: a, lean: -0.15, col: r.pick(PAINTS.scooty) }); else B.push({ m: at(e, n, a), c: rgb(r.pick(TWO)) }); };
   for (let n = -79.6; n > -80 && n < -44.5; n += 0.82) if (r() < 0.84) two(-95.2, n, 180); for (let i = 0; i < 40; i++) { const e = 30 + i * 0.86; if (r() < 0.8 && clear(e, -116.2, 1.5)) two(e, -116.2, 90); } for (let i = 0; i < 9; i++) if (r() < 0.85) two(-50.6 + i * 0.9, 30.6 + i * 0.55, 150); for (let i = 0; i < 7; i++) two(-56, 299.6 - i * 0.0 + i * 0.01, 90);
   for (const [e0, n0, de, dn, cnt, d] of [[-21, -165.4, 0.42, 0.42, 9, 135], [-47.6, 29.6, 0.5, 0.28, 10, 120], [-34, -250.4, -0.55, 0, 9, 90], [66, -273.8, 0.55, 0, 8, 90], [-50.4, 303.9, 0, 0.55, 0, 0]]) for (let i = 0; i < cnt; i++) if (r() < 0.85) Y.push({ m: at(e0 + de * i, n0 + dn * i, d + (r() - 0.5) * 10), c: rgb(r.pick(['#1f3f7a', '#7a1a1f', '#1a1b1d', '#1e6a4a', '#6b6f73'])) });
-  for (const k in C) add(k, (b) => car(b, k), C[k], { range: 260, radius: 2.4, tint: ['car'] }); add('scooter', scooter, S, { range: 130, radius: 1.2, tint: ['car'] }); add('bike', bike, B, { range: 130, radius: 1.2, tint: ['car'] }); add('bicycle', bicycle, Y, { range: 100, radius: 1.2, tint: ['car'], solid: false });
+  add('bike', bike, B, { range: 130, radius: 1.2, tint: ['car'] }); add('bicycle', bicycle, Y, { range: 100, radius: 1.2, tint: ['car'], solid: false });
   add('cartP', (b) => cart(b), [at(10.4, -119.6, 135)], { range: 160 });
   return { group, sets, cols, update(eye, fr, k = 1, dir) { for (const s of sets) s.update(eye, fr, k, dir); } };
 }

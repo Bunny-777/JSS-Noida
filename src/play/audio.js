@@ -9,6 +9,7 @@ export class Audio {
     const bed = (type, f, q, g) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = c.createGain(); G.gain.value = g; s.connect(F).connect(G).connect(out); s.start(0, Math.random() * 2); return { F, G }; };
     this.wind = bed('bandpass', 420, 0.6, 0); this.city = bed('lowpass', 150, 0.4, 0); this.leaf = bed('bandpass', 3400, 0.7, 0); this.room = bed('lowpass', 260, 0.7, 0); this.roll = bed('bandpass', 240, 0.8, 0);
     const o = c.createOscillator(), o2 = c.createOscillator(), mg = this.motor = c.createGain(), mf = c.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'triangle'; mf.type = 'lowpass'; mf.frequency.value = 900; mg.gain.value = 0; o.connect(mf); o2.connect(mf); mf.connect(mg).connect(out); o.start(); o2.start(); this.mo = [o, o2];
+    { const g = this.eng = c.createGain(), F = this.engF = c.createBiquadFilter(), W = c.createWaveShaper(); W.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4)); F.type = 'lowpass'; F.frequency.value = 500; F.Q.value = 0.8; g.gain.value = 0; this.eo = [['sawtooth', 1, 0.5], ['sawtooth', 0.5, 0.4], ['square', 2, 0.12]].map(([t, m, v]) => { const x = c.createOscillator(), y = c.createGain(); x.type = t; y.gain.value = v; x.connect(y).connect(W); x.start(); return [x, m]; }); W.connect(F).connect(g).connect(out); }
     const k = c.createOscillator(), kg = this.crick = c.createGain(), am = c.createOscillator(), ag = c.createGain(), pre = c.createGain(); k.frequency.value = 4350; am.type = 'square'; am.frequency.value = 17; ag.gain.value = 0.5; pre.gain.value = 0.5; am.connect(ag).connect(pre.gain); k.connect(pre).connect(kg).connect(out); kg.gain.value = 0; k.start(); am.start(); this.mute();
   }
   mute() { if (this.ctx) this.out.gain.setTargetAtTime(this.on ? this.vol * 0.9 : 0, this.ctx.currentTime, 0.12); }
@@ -19,6 +20,8 @@ export class Audio {
   ok() { return this.ctx && this.on && this.ctx.state === 'running'; }
   tick() { this.start(); if (this.ok()) this.tone(620, 520, 0, 0.07, 0.05, 'triangle'); }
   step(kind, run) { if (!this.ok()) return; const v = (run ? 0.3 : 0.17) * (0.8 + Math.random() * 0.4); if (kind === 'grass') this.burst(1100 + Math.random() * 500, 0.7, 0.13, v * 0.8); else if (kind === 'in') { this.burst(1900, 1.4, 0.06, v * 0.7); this.tone(150, 80, 0, 0.07, v * 0.4); } else { this.burst(700 + Math.random() * 260, 0.9, 0.09, v); this.tone(120, 65, 0, 0.07, v * 0.35); } }
+  horn(small) { if (this.ok()) for (const f of small ? [520, 660] : [392, 494]) this.tone(f, f * 0.995, 0, 0.42, 0.09, 'square'); }
+  bump(v = 3) { if (this.ok()) { this.burst(180, 0.8, 0.22, Math.min(0.7, 0.14 * v)); this.tone(90, 45, 0, 0.2, 0.2); } }
   land(v = 1) { if (this.ok()) this.burst(420, 0.8, 0.16, 0.36 * v); }
   kick(v = 1) { if (this.ok() && v > 0.03) { this.burst(240, 0.9, 0.12, 0.5 * v); this.tone(130, 62, 0, 0.12, 0.16 * v); } }
   door() { if (this.ok()) { this.burst(300, 1.2, 0.35, 0.3); this.tone(240, 90, 0.05, 0.3, 0.06, 'sawtooth'); } }
@@ -30,6 +33,7 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; const T = this.ctx.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, T, 0.4), out = s.inside ? 0 : 1; this.t += dt; const gust = 0.6 + 0.4 * Math.sin(this.t * 0.31) * Math.sin(this.t * 0.13 + 1);
     set(this.wind.G, out * (0.05 + s.high * 0.16) * gust); set(this.leaf.G, out * 0.012 * gust * (1 - s.high)); set(this.city.G, out * (0.1 + 0.16 * s.road) * (1 - 0.4 * s.night)); set(this.room.G, s.inside ? 0.12 : 0); set(this.crick, out * s.night * 0.006 * (1 - s.high));
     const v = s.cart ?? 0, a = Math.abs(v); this.motor.gain.setTargetAtTime(s.cart === null ? 0 : 0.012 + a * 0.004, T, 0.1); this.mo[0].frequency.setTargetAtTime(62 + a * 34, T, 0.08); this.mo[1].frequency.setTargetAtTime(248 + a * 92, T, 0.08); this.roll.G.gain.setTargetAtTime(s.cart === null ? 0 : Math.min(0.22, a * 0.03), T, 0.12);
+    const E = s.eng, n = E ? (E.two ? 42 + E.rpm * 95 : (E.big ? 26 : 30) + E.rpm * (E.big ? 74 : 92)) : 30; this.eng.gain.setTargetAtTime(E ? (E.two ? 0.05 : 0.075) * (0.55 + E.load * 0.6 + E.rpm * 0.3) : 0, T, 0.08); this.engF.frequency.setTargetAtTime(220 + (E ? E.rpm * 900 + E.load * 700 : 0), T, 0.08); for (const [o, m] of this.eo) o.frequency.setTargetAtTime(n * m * (1 + Math.sin(this.t * 23) * 0.012), T, 0.05); if (E) this.roll.G.gain.setTargetAtTime(Math.min(0.24, Math.abs(s.sp) * 0.02), T, 0.12);
     if (out && this.on && (this.next.bird -= dt) < 0) { this.next.bird = lerp(1.6, 7, Math.random()); if (s.high < 0.6) this.bird(s.night > 0.4); }
   }
   /** Optional read-aloud for the tour, using whatever English voice the device has. */
