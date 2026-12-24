@@ -33,3 +33,6 @@ globalThis.TIMEIT = (spots = { avenue: [60, -101, 180], court: [-22, -139, 215],
   for (const [k, v] of Object.entries(spots)) { globalThis.AT(...v); const R = []; for (let i = 0; i < runs; i++) { let t = 0; for (let j = 0; j < n + 2; j++) { if (j === 2) t = performance.now(); a.tick(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } R.push((performance.now() - t) / n); } R.sort((x, y) => x - y); o[k] = [+R[runs >> 1].toFixed(1), a.post.calls, Math.round(a.post.tris / 1000) + 'k']; }
   a.adapt = ad; return o;
 };
+/** Everyone side by side, for looking at bodies and poses. */
+window.WHOS = ['m0', 'm1', 'm2', 'm3', 'm4', 'sir', 'guard', 'f0', 'f1', 'f2', 'f3', 'maam', 'sm', 'sf'];
+window.LINE = async (poses = [0], deg = -90, ids = window.WHOS, o = {}) => { for (let i = 0; i < 80 && !window.APP; i++) await new Promise((r) => setTimeout(r, 400)); const a = A(), P = a.W.people; a.hold = true; a.state = 'play'; a.ui.home(false); P.a = P.a.filter((p) => !p.test); ids.forEach((who, i) => { const q = P.add({ x: -9 + i * 0.95, y: -100, deg, pose: poses[i % poses.length], who, test: 1, ...o }); q.rank = 0; q.h = 0.1; q.bag = o.bag ?? i % 2; q.at = o.at ?? 0; q.talk = 1; q.pt = 1; }); return ids.length; };
