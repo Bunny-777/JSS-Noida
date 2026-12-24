@@ -8,6 +8,12 @@ A walkable 3D model of the JSS Noida campus (Sector 62, Noida) that runs in the 
 
 ![Main gate, temple, Academic Block III, girls' hostel, courtyard and library](docs/places.jpg)
 
+## The film
+
+[![Watch the 30-second film](film/poster.jpg)](https://github.com/Bunny-777/JSS-Noida/raw/main/film/JSS-Noida-intro.mp4)
+
+A 30-second animated introduction to the college, with sound. [Download it here](https://github.com/Bunny-777/JSS-Noida/raw/main/film/JSS-Noida-intro.mp4) (93 MB, Full HD). Everything in it was built and rendered in Blender. Map data © OpenStreetMap contributors.
+
 ## What is in it
 
 - **24 places**, each with its name in English and Hindi and a short description: the gates, Academic Blocks I to V, the library, the courtyard, the Shree Vinayaka Temple, the cafeteria and multipurpose hall, the workshop, the hostels, the sports ground, the basketball court and the rest.
