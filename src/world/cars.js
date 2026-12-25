@@ -55,7 +55,7 @@ export class Cars {
     for (const k in this.sets) for (const m of this.sets[k]) m.count = 0; this.plates.begin(); const R = 300 * this.k;
     for (const v of this.list) {
       const I = this.info[v.k], D = Math.hypot(v.e - eye.x, v.n + eye.z), two = I.two; if (D > (two ? R * 0.5 : R)) continue; _sp.center.set(v.e, v.h + 0.8, -v.n); _sp.radius = 2.8 + (D < 60 ? 12 : 2); if (!fr.intersectsSphere(_sp)) continue;
-      const l = D < (two ? 7 : 14) * this.k ? 0 : D < (two ? 24 : 48) * this.k ? 1 : 2; _m.compose(_p.set(v.e, v.h, -v.n), _q.setFromEuler(_e.set(v.lean, v.yaw, v.tilt, 'YXZ')), _o); this.push(this.sets[v.k][l], _m, v.c); if (D < 70) this.plates.put(_m, I.plate, v.no); if (v.hide || !I.wheel) continue;
+      const l = D < (two ? 5 : 10) * this.k ? 0 : D < (two ? 18 : 36) * this.k ? 1 : 2; _m.compose(_p.set(v.e, v.h, -v.n), _q.setFromEuler(_e.set(v.lean, v.yaw, v.tilt, 'YXZ')), _o); this.push(this.sets[v.k][l], _m, v.c); if (D < 70) this.plates.put(_m, I.plate, v.no); if (v.hide || !I.wheel) continue;
       const W = this.sets[I.wheel][D < 6 ? l : Math.min(2, l + 1)], r = I.r, q = I.ws || 1; for (let i = 0; i < 2; i++) for (const s of two ? [1] : [1, -1]) { // the wheel model faces +z; the far side is turned round
         _w.compose(_p.set(I.ax[i], r, s * I.tz), _q.setFromEuler(_e.set(0, (i ? 0 : v.steer) + (s < 0 ? Math.PI : 0), s < 0 ? v.roll : -v.roll, 'YXZ')), v.k === 'scooty' ? _s.set(r, r, I.tw / 0.6) : _s.set(q, q, q)); _w.premultiply(_m); this.push(W, _w, v.c); }
     }

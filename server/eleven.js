@@ -7,7 +7,7 @@ import { TALKS, LINES } from '../src/data/talks.js';
  * Voices by ElevenLabs. Every written line is spoken once, saved in public/voice and never paid for again; answers of
  * the AI are spoken on the fly. The key stays on the server.
  */
-const API = 'https://api.elevenlabs.io/', MODEL = 'eleven_v3', PLAIN = 'eleven_multilingual_v2';
+const API = 'https://api.elevenlabs.io/', MODEL = 'eleven_v3', PLAIN = 'eleven_multilingual_v2', QUICK = 'eleven_flash_v2_5'; // the first acts best, the last answers in half a second
 // Voices that every account has, in case the account's own list cannot be read.
 const STOCK = { m: ['TX3LPaxmHKxFdv7VOQHJ', 'IKne3meq5aSn9XLyUdCD', 'bIHbv24MWmeRgasZH58o', 'iP95p4xoKVk53GoZ742B', 'cjVigY5qzO86Huf0OWal', 'N2lVS1w4EtoT3dr4eOWO'], f: ['cgSgspJ2msm6clMCkdW9', 'FGY2WhTYpPnrIDTdsKH5', 'EXAVITQu4vr4xnSDxMaL', 'Xb7hH8MSUJpSbSDYk0k2'], old: ['pqHfZKP75CvOlQylNhV4', 'nPczCjzI2devNBz1zQrb'] };
 const seed = (s) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0), hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
@@ -34,11 +34,11 @@ export class Eleven {
     })());
   }
   /** Text to MP3. `how` is a direction such as [laughs]. */
-  async speak({ text, how, vo = 'm', who = 0 }) {
+  async speak({ text, how, vo = 'm', who = 0 }, quick) {
     if (!this.on) throw new Error('voices are off'); const C = (await this.cast())[vo] || (await this.cast()).m, id = C[Math.abs(who) % C.length];
     const go = (model, t, extra) => this.call(`v1/text-to-speech/${id}?output_format=mp3_44100_64`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, model_id: model, ...extra }) });
     try {
-      let r; try { r = await go(MODEL, how ? `${how} ${text}` : text, { language_code: 'hi', voice_settings: { stability: 0.5 } }); } catch (e) { if (e.status !== 400 && e.status !== 403 && e.status !== 422) throw e; r = await go(PLAIN, text.replace(/\[[^\]]*\]/g, '').trim(), { voice_settings: { stability: 0.35, similarity_boost: 0.75, style: 0.45 } }); }
+      let r; try { r = quick ? await go(QUICK, text, { language_code: 'hi', voice_settings: { stability: 0.38, similarity_boost: 0.75 } }) : await go(MODEL, how ? `${how} ${text}` : text, { language_code: 'hi', voice_settings: { stability: 0.5 } }); } catch (e) { if (e.status !== 400 && e.status !== 403 && e.status !== 422) throw e; r = await go(PLAIN, text.replace(/\[[^\]]*\]/g, '').trim(), { voice_settings: { stability: 0.35, similarity_boost: 0.75, style: 0.45 } }); }
       return Buffer.from(await r.arrayBuffer());
     } catch (e) { if (e.status === 401 || e.status === 402 || e.status === 429) { this.rest = Date.now() + (e.status === 429 ? 15000 : 600000); console.error('[voice] ElevenLabs said', e.message); } throw e; }
   }
@@ -50,5 +50,5 @@ export class Eleven {
     return this.jobs.get(id);
   }
   /** An answer of the AI, kept for a while so that a repeat costs nothing. */
-  async answer(o) { const k = hash(JSON.stringify(o)); if (this.said.has(k)) return this.said.get(k); const b = await this.speak(o); this.said.set(k, b); if (this.said.size > 60) this.said.delete(this.said.keys().next().value); return b; }
+  async answer(o) { const k = hash(JSON.stringify(o)); if (this.said.has(k)) return this.said.get(k); const b = await this.speak(o, true); this.said.set(k, b); if (this.said.size > 60) this.said.delete(this.said.keys().next().value); return b; }
 }
