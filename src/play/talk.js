@@ -1,5 +1,6 @@
 import { icon } from '../ui/icons.js';
 import { clock } from '../ui/ui.js';
+import { DO } from '../world/pose.js';
 
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
 const BOYS = ['Aman', 'Rohit', 'Karan', 'Vivek', 'Ankit', 'Harsh', 'Sahil', 'Yash', 'Nikhil', 'Devansh', 'Faizan', 'Gurpreet', 'Abhishek', 'Tushar', 'Shubham', 'Arjun', 'Mohit', 'Ritik'], GIRLS = ['Priya', 'Ananya', 'Sneha', 'Kritika', 'Simran', 'Ishita', 'Zoya', 'Pooja', 'Aditi', 'Riya', 'Nandini', 'Shreya', 'Tanvi', 'Megha', 'Neha', 'Sakshi'];
@@ -38,7 +39,7 @@ export class Talk {
     this.q('.x').onclick = () => this.close(); this.q('form').onsubmit = (v) => { v.preventDefault(); const t = this.inp.value.trim(); if (t && !this.wait) { this.inp.value = ''; this.send(t); } };
     this.inp.addEventListener('keydown', (v) => { v.stopPropagation(); if (v.code === 'Escape') { this.inp.blur(); this.close(); } }); this.inp.addEventListener('focus', () => { app.keys.clear(); app.unlock(); });
     const m = this.q('.mic'); m.addEventListener('pointerdown', (v) => { v.preventDefault(); try { m.setPointerCapture(v.pointerId); } catch { /* fine without */ } this.listen(); }); for (const k of ['pointerup', 'pointercancel']) m.addEventListener(k, () => this.done()); m.addEventListener('contextmenu', (v) => v.preventDefault());
-    fetch('./api/ready').then((r) => r.json()).then((r) => { this.ai = !!r.ok; }).catch(() => { this.ai = false; }); if (window.speechSynthesis) { speechSynthesis.getVoices(); }
+    fetch('./api/ready').then((r) => r.json()).then((r) => { this.ai = !!r.ok; this.tts = !!r.voice; }).catch(() => { this.ai = false; }); if (window.speechSynthesis) { speechSynthesis.getVoices(); }
   }
   note(t = '') { this.q('.note').textContent = t; }
   /** Start talking to p. */
@@ -61,12 +62,15 @@ export class Talk {
     try { const r = await fetch('./api/hear', { method: 'POST', headers: { 'Content-Type': b.type.split(';')[0] }, body: b }), o = await r.json(); if (!r.ok) throw new Error(o.error); t = o.text; } catch (e) { this.wait = false; return this.note(`That did not work: ${e.message || 'no connection'}. You can type instead.`); } this.wait = false; if (!t) return this.note('I could not hear anything. Try again, a bit louder.'); this.send(t);
   }
   async send(t) {
-    const p = this.p; if (!p) return; const mine = this.add(true, t), w = identity(p), A = this.app; this.wait = true; this.note(`${w.name} is thinking…`); p.eyeing = null; let a;
-    try { if (!this.ai) throw 0; const r = await fetch('./api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, past: this.past, who: { name: w.name, role: w.role, about: w.about, place: A.inside ? 'the library' : (A.cur?.name || 'the campus road'), time: clock(A.time) } }) }), o = await r.json(); if (!r.ok) throw new Error(o.error); a = o; this.note(''); } catch (e) { a = own(t); this.note(this.ai ? 'The AI is not reachable right now, so this is a short built-in answer.' : ''); }
-    this.wait = false; if (this.p !== p) return; if (a.you && a.you.toLowerCase().replace(/\W/g, '') !== t.toLowerCase().replace(/\W/g, '')) { const s = document.createElement('small'); s.textContent = a.you; mine.append(s); } this.past.push({ me: true, t }, { me: false, t: a.typed }); this.past = this.past.slice(-8); this.add(false, a.typed, a.english); this.speak(p, a);
+    const p = this.p; if (!p) return; const mine = this.add(true, t), w = identity(p), A = this.app; this.wait = true; this.note(`${w.name} is thinking…`); p.eyeing = null; let a; const hum = this.ai && !p.old && !p.guard && Math.random() < 0.7 ? A.brawl.say(p, 't-hm', 0.9) : null;
+    try { if (!this.ai) throw 0; const r = await fetch('./api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, past: this.past, who: { name: w.name, role: w.role, about: w.about, place: A.inside ? 'the library' : (A.cur?.name || 'the campus road'), time: clock(A.time), mood: at(['cheerful', 'sleepy', 'in a hurry', 'bored', 'excited about the fest', 'hungry', 'worried about a test', 'relaxed'], (p.seed * 31) % 1) } }) }), o = await r.json(); if (!r.ok) throw new Error(o.error); a = o; this.note(''); } catch (e) { a = own(t); this.note(this.ai ? 'The AI is not reachable right now, so this is a short built-in answer.' : ''); }
+    this.wait = false; if (this.p !== p) return; if (a.you && a.you.toLowerCase().replace(/\W/g, '') !== t.toLowerCase().replace(/\W/g, '')) { const s = document.createElement('small'); s.textContent = a.you; mine.append(s); } this.past.push({ me: true, t }, { me: false, t: a.typed }); this.past = this.past.slice(-8); const b = this.voice(p, a); await hum; if (this.p !== p) return; const say = await b; if (this.p !== p) return; this.add(false, a.typed, a.english); this.speak(p, a, say);
   }
-  /** Read the answer aloud with the Hindi voice of the browser, if it has one. */
-  speak(p, a) {
+  /** The answer in a real voice, if the campus server has a key for one. */
+  async voice(p, a) { const V = this.app.voices; if (!this.tts || !V.ctx || !this.app.s.sound) return null; try { const r = await fetch('./api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: a.hindi, how: a.how, vo: p.guard || p.cook || (p.old && p.vo === 'm') ? 'old' : p.vo, who: Math.floor(p.seed * 60) }), signal: AbortSignal.timeout(12000) }); return r.ok ? await V.ctx.decodeAudioData(await r.arrayBuffer()) : null; } catch { return null; } }
+  /** Say it: with the real voice and moving lips, else with the Hindi voice of the browser. */
+  speak(p, a, buf) {
+    if (buf) { const was = p.pose, stand = !p.S && !p.ctl && ![1, 23].includes(p.pose); if (stand) p.pose = /laugh|chuckle/.test(a.how) ? DO.laugh : a.mood === 'annoyed' ? DO.shrug : DO.talk; this.app.voices.play(p, buf, a.typed, a.english, 1.15).then(() => { if (stand && this.p === p) p.pose = was; }); return; }
     const S = window.speechSynthesis, A = this.app, ms = 1200 + a.typed.length * 62; p.talk = 1; const mine = (p.say_ = {}), was = p.pose; if (!p.S && !p.ctl && !p.pose) p.pose = 3; let over = false;
     const end = () => { if (over) return; over = true; if (p.say_ === mine) { p.talk = 0; if (this.p === p && p.pose === 3 && was !== 3) p.pose = was; } }; let V = S ? S.getVoices().filter((v) => /^hi/i.test(v.lang)) : [], text = a.hindi; if (S && !V.length) { V = S.getVoices().filter((v) => /^en[-_]IN/i.test(v.lang)); text = a.typed; }
     if (!S || !A.s.sound || !V.length) { setTimeout(end, ms); return; } S.cancel(); const fem = /kalpana|swara|lekha|female|aditi|neerja|heera|google/i, v = V.find((x) => fem.test(x.name) === (p.vo === 'f')) || V[0], u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.05; u.pitch = p.vo === 'f' ? 1.12 + p.seed * 0.15 : fem.test(v.name) ? 0.72 : 0.9 + p.seed * 0.15; u.volume = Math.min(1, A.s.vol + 0.25); u.onend = u.onerror = end; setTimeout(end, ms * 2 + 4000); S.speak(u);
