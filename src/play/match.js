@@ -1,3 +1,4 @@
+import { pace } from '../world/people.js';
 import { clamp } from '../engine/util.js';
 import { Ball } from '../world/extras.js';
 
@@ -30,7 +31,7 @@ export class Football {
       else if (p.ch) { tx = px - p.s * 0 ; ty = py - p.s * 0.35; top = p.top; } else { tx = clamp(p.hx * p.s * 1.1 + bx * 0.4, -this.W, this.W); ty = c[1] + clamp(p.hy * p.s * 0.72 + gl * 0.62 + p.s * (this.last === p.s ? 5 : -2), -this.L + 5, this.L - 5); }
       const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = d < 0.35 ? 0 : Math.min(top, d * 1.7), ax = (d ? dx / d * v : 0) - p.vx, ay = (d ? dy / d * v : 0) - p.vy, al = Math.hypot(ax, ay), m = Math.min(al, 8.5 * dt); if (al > 1e-4) { p.vx += ax / al * m; p.vy += ay / al * m; }
       for (const q of this.P) if (q !== p) { const ex = p.x - q.x, ey = p.y - q.y, l = Math.hypot(ex, ey); if (l < 0.85 && l > 1e-3) { p.x += ex / l * (0.85 - l) * 0.3; p.y += ey / l * (0.85 - l) * 0.3; } }
-      p.x += p.vx * dt; p.y += p.vy * dt; const s = Math.hypot(p.vx, p.vy); p.hd = turn(p.hd, s > 0.5 ? Math.atan2(p.vy, p.vx) : Math.atan2(by - p.y, bx - p.x), Math.min(1, dt * 7)); p.deg = p.hd * 57.2958; p.w = s < 1.7 ? s / 1.5 : 1 + clamp((s - 1.7) / 3.4, 0, 1) * 0.95; p.ph += s * dt * (s > 2 ? 3.1 : 4.5);
+      p.x += p.vx * dt; p.y += p.vy * dt; const s = Math.hypot(p.vx, p.vy); p.hd = turn(p.hd, s > 0.5 ? Math.atan2(p.vy, p.vx) : Math.atan2(by - p.y, bx - p.x), Math.min(1, dt * 7)); p.deg = p.hd * 57.2958; p.w = s < 1.7 ? s / 1.5 : 1 + clamp((s - 1.7) / 3.4, 0, 1) * 0.95; p.ph += s * dt * pace(p, p.w);
       p.cd -= dt; if (!this.goal && p.cd <= 0 && b.p.y < (p.i ? 0.95 : 2.2) && near(p, bx, by) < (p.i ? 0.72 : 1.1)) this.touch(p);
     }
   }

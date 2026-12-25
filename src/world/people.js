@@ -18,6 +18,7 @@ export const ROUTES = [
   [[[-20, -80], [10, -84], [40, -78], [66, -80], [72, -72]], 3, 1.7],
 ];
 
+export const pace = (p, w = 1) => { const a = p.gc ? 5.87 / p.gc.stride : 4.5; return w > 1 ? lerp(a, 2.8, Math.min(1, w - 1)) : a; };
 export class People {
   constructor(X = null, count = 1) {
     this.group = new THREE.Group(); this.group.name = 'people'; this.r = rng(1998); this.a = []; this.groups = []; const r = this.r; this.crew = new Crew(); this.group.add(this.crew.group);
@@ -43,17 +44,19 @@ export class People {
   }
   /** Where a walker is: route position s, moved sideways by the walker's own offsets. Returns [east, north, heading, height]. */
   at(p) { const S = p.S, f = clamp(p.s / 0.8, 0, S.length - 1.001), i = Math.floor(f), t = f - i, j = Math.min(S.length - 1, i + 1), a = S[i], b = S[j], O = p.O, o = O ? lerp(O[i], O[j], t) : p.off, sn = Math.sin(a.ang), cs = Math.cos(a.ang); return [lerp(a.x, b.x, t) - sn * o, lerp(a.y, b.y, t) + cs * o, a.ang + (O ? Math.atan((O[j] - O[i]) / 0.8) : 0), p.G ? lerp(p.G[i], p.G[j], t) : 0.1]; }
+  /** Radians of stride per metre, so that feet stay where they are put down. */
+  pace(p, w) { return pace(p, w); }
   update(dt, eye, fr, player) {
     const C = this.crew, R = this.range, T = U.time.value; if (!C.ch.length) return; C.begin(); this.fn = (this.fn || 0) + 1; this.near = null; const close = this.close = []; let nd = 9; if (this.todo?.length) this.lead(this.todo.pop());
     for (const p of this.a) {
       if (p.off_ || p.rank > this.k || (!p.me && !!p.zone !== this.inside)) continue;
       let x = p.x, y = p.y, deg = p.deg, w = 0;
-      if (p.me) { const s = this.self; if (!s) continue; x = s.e; y = s.n; deg = s.deg; p.h = s.h; p.pose = s.pose; p.at = s.at ?? 9; p.lift = s.lift || 0; p.t = s.pose === 1 ? 1 : 0; w = s.w; p.ph += s.v * dt * (s.w > 1.2 ? 3.4 : 4.5); }
+      if (p.me) { const s = this.self; if (!s) continue; x = s.e; y = s.n; deg = s.deg; p.h = s.h; p.pose = s.pose; p.at = s.at ?? 9; p.lift = s.lift || 0; p.t = s.pose === 1 ? 1 : 0; w = s.w; p.ph += s.v * dt * this.pace(p, s.w); }
       else if (p.S) {
         const [px, py, ang, gy] = this.at(p), d = p.dir, h = ang + (d < 0 ? Math.PI : 0); x = px; y = py; p.gy = gy; let go = p.stay || p.mate?.stay ? 0 : 1;
         if (player) { const dx = player.x - x, dy = -player.z - y, dd = Math.hypot(dx, dy), ah = dx * Math.cos(h) + dy * Math.sin(h); if (dd < 1.5 && ah > 0.1 && Math.abs(player.y) < 3) go = 0; }
         p.go = lerp(p.go ?? 1, go, Math.min(1, dt * 6)); w = p.go * (1 + p.run * 0.9); if (p.pair) { p.s = p.pair.s; p.dir = p.pair.dir; } else { p.s += p.v * d * p.go * dt; if (p.s < 0.2 || p.s > p.L - 0.4) { p.dir = p.s < 0.2 ? 1 : -1; p.s = clamp(p.s, 0.2, p.L - 0.4); } }
-        p.ph += p.v * p.go * dt * (p.run ? 3.4 : 4.5); let dh = (p.stay && player ? Math.atan2(-player.z - y, player.x - x) : h) - (p.hd ?? h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.hd = (p.hd ?? h) + dh * Math.min(1, dt * 5); deg = p.hd * 180 / Math.PI;
+        p.ph += p.v * p.go * dt * this.pace(p, w); let dh = (p.stay && player ? Math.atan2(-player.z - y, player.x - x) : h) - (p.hd ?? h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.hd = (p.hd ?? h) + dh * Math.min(1, dt * 5); deg = p.hd * 180 / Math.PI;
       } else if (p.ctl) w = p.w; else if (p.stay && player && p.lat === undefined && !p.seat) { const a = Math.atan2(-player.z - y, player.x - x) - deg * Math.PI / 180, q = Math.atan2(Math.sin(a), Math.cos(a)); p.deg0 ??= p.deg; if (Math.abs(q) > 0.25) { p.deg += q * 57.3 * Math.min(1, dt * 4); deg = p.deg; p.ph += dt * 5; w = Math.min(0.35, Math.abs(q)); } } else if (p.lat !== undefined) { const a = p.deg * Math.PI / 180; x = p.x - Math.sin(a) * p.lat - Math.cos(a) * 0.02; y = p.y + Math.cos(a) * p.lat; }
       const D = Math.hypot(x - eye.x, -y - eye.z); if (D > R) continue; this.sp.center.set(x, (p.h || 0) + 0.9, -y); this.sp.radius = 1.2 + (D < 40 ? 4 : 0); if (!fr.intersectsSphere(this.sp)) continue;
       const l = D < this.lod ? 0 : D < this.lod * 3.4 ? 1 : 2; this.m.compose(this.v.set(x, (p.S ? p.gy ?? 0.1 : p.h || 0), -y), this.q.setFromAxisAngle(this.up, deg * Math.PI / 180), this.s.setScalar(p.hs)); p.wx = x; p.wy = y; p.wd = deg; p.D = D; p.fn = this.fn;

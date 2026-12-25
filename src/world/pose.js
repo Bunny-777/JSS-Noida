@@ -1,5 +1,6 @@
 // How people move: angles for every joint of the shared skeleton, worked out for each visible person in each frame.
 // People face +x, y is up, z is to their right. A positive turn about z swings a hanging limb forwards.
+import { mix } from './motion.js';
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'lid', 'clavL', 'upL', 'foreL', 'handL', 'faL', 'fbL', 'thighL', 'calfL', 'footL', 'toeL', 'clavR', 'upR', 'foreR', 'handR', 'faR', 'fbR', 'thighR', 'calfR', 'footR', 'toeR'];
 export const NB = BONES.length, B = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const R = Math.PI / 180, { sin, cos, max, min, abs, PI } = Math, TAU = PI * 2;
@@ -10,11 +11,40 @@ const WALK = [cyc([28, 23, 13, 2, -8, -12, -2, 19, 30, 31]), cyc([5, 16, 13, 7, 
 const RUN = [cyc([38, 32, 17, -2, -13, -6, 14, 38, 52, 48]), cyc([20, 40, 37, 22, 26, 60, 97, 98, 62, 25]), cyc([3, 15, 20, 4, -22, -18, -6, 0, 3, 4])];
 
 /** Everything someone can be doing. 0 to 5 are the numbers older parts of the campus use. */
-export const DO = { stand: 0, sit: 1, phone: 2, talk: 3, namaste: 4, book: 5, drive: 6, ride: 7, frisk: 8, arms: 9, check: 10, bat: 11, bowl: 12, serve: 13, dig: 14, wave: 15, kick: 16, cheer: 17, eat: 18, dance: 19, lean: 20, keep: 21, throw: 22, laptop: 23, point: 24, bye: 25 };
+export const DO = { stand: 0, sit: 1, phone: 2, talk: 3, namaste: 4, book: 5, drive: 6, ride: 7, frisk: 8, arms: 9, check: 10, bat: 11, bowl: 12, serve: 13, dig: 14, wave: 15, kick: 16, cheer: 17, eat: 18, dance: 19, lean: 20, keep: 21, throw: 22, laptop: 23, point: 24, bye: 25, laugh: 26, shrug: 27, clap: 28, call: 29, look: 30 };
 const SEATED = new Set([DO.sit, DO.drive, DO.ride, DO.laptop]);
 
+// Without a recorded clip; whose arms are worked out; whose head too; and what goes on in one clip for as long as it lasts.
+const OWN = new Set([DO.drive, DO.ride, DO.check, DO.bat, DO.bowl, DO.serve, DO.dig, DO.kick, DO.keep, DO.throw, DO.laptop]), ARMS = new Set([DO.namaste, DO.book, DO.frisk, DO.arms, DO.point]), HEAD = new Set([DO.namaste, DO.book]), STAY = new Set([DO.phone, DO.call, DO.eat, DO.dance, DO.cheer, DO.clap, DO.laugh]), LIMB = /^(clav|up|fore|hand|fa|fb)[LR]$/;
+const mix2 = (A, G, t, bones) => { for (const i of bones) mix(A, G, t, i, i + 4); };
+const turn = (Q, i, y) => { const s = sin(y / 2), c = cos(y / 2), [x, v, z, w] = [Q[i], Q[i + 1], Q[i + 2], Q[i + 3]]; Q[i] = c * x + s * z; Q[i + 1] = c * v + s * w; Q[i + 2] = c * z - s * x; Q[i + 3] = c * w - s * v; };
+
 export class Poser {
-  constructor() { this.a = new Float32Array(NB * 3); this.G = new Float32Array(NB * 12); this.o = [0, 0, 0]; }
+  constructor() { this.a = new Float32Array(NB * 3); this.q = new Float32Array(NB * 4); this.q1 = new Float32Array(NB * 4); this.q2 = new Float32Array(NB * 4); this.G = new Float32Array(NB * 12); this.o = [0, 0, 0]; this.o1 = [0, 0, 0]; this.motion = null; }
+  /** The joint turns of someone right now: recorded movement where there is a clip for it, worked out angles for the rest. */
+  pose(p, w, k, T) {
+    const a = this.angles(p, w, k, T), Q = this.q, M = this.motion; this.o.fill(0);
+    for (let b = 0; b < NB; b++) { const z = a[b * 3] / 2, x = a[b * 3 + 1] / 2, y = a[b * 3 + 2] / 2, cz = cos(z), sz = sin(z), cx = cos(x), sx = sin(x), cy = cos(y), sy = sin(y), i = b * 4, X = cz * sx, Y = sz * sx, Z = sz * cx, W = cz * cx; Q[i] = X * cy - Z * sy; Q[i + 1] = W * sy + Y * cy; Q[i + 2] = Z * cy + X * sy; Q[i + 3] = W * cy - Y * sy; }
+    if (!M || OWN.has(k)) return Q;
+    const W = min(1, w), run = max(0, min(1, w - 1)), m = p.vo === 'f' ? 'f' : 'm', C = M.clips, q1 = this.q1, q2 = this.q2, o = this.o1; let on = 0;
+    if (W < 0.999) { const c = this.clip(p, k, m, T); M.at(c, (T - p.c0) * M.fps * (0.94 + p.seed * 0.12), q1, this.o); on = 1; if (SEATED.has(k)) this.o.fill(0); else { this.o[0] *= 1 - W; this.o[2] *= 1 - W; } }
+    if (W > 0.001) { const f = p.ph / TAU * 32, s = p.seed * 7 % 1, c = p.gc = C[(m === 'm' ? s < 0.3 ? 'cool_' : s < 0.6 ? 'stroll_' : 'walk_' : s < 0.45 ? 'stroll_' : 'walk_') + m]; const O = on ? q2 : q1; if (run < 0.999) { M.at(c, f, O, o); if (run > 0.001) { const g = this.q3 ||= new Float32Array(NB * 4); M.at(C['run_' + m], f, g, o); mix2(O, g, run, M.bones); } } else M.at(C['run_' + m], f, O, o); if (on) mix2(q1, q2, W * W * (3 - 2 * W), M.bones); this.o[2] += o[2] * W; }
+    // what is only worked out: things held, folded arms, a raised hand
+    const arms = p.umb || (p.hold === 'strap' && !k) ? 'R' : ARMS.has(k) ? 'LR' : ''; for (const i of M.bones) { const b = i / 4, n = BONES[b]; if (arms && arms.includes(n[n.length - 1]) && LIMB.test(n)) continue; if (HEAD.has(k) && (n === 'neck' || n === 'head')) continue; for (let j = 0; j < 4; j++) Q[i + j] = q1[i + j]; }
+    if (!HEAD.has(k)) { const y = (p.look !== undefined && p.look !== null) ? p.yaw_ : (p.yaw_ || 0) * (W > 0.5 ? 0.7 : 0.25); turn(Q, B.neck * 4, y * 0.42); turn(Q, B.head * 4, y * 0.5); } return Q;
+  }
+  /** Which clip someone standing or sitting still is in. Each plays to its end, then another is picked, so no two people move alike. */
+  clip(p, k, m, T) {
+    const C = this.motion.clips, key = k === DO.talk ? (p.talk > 0.15 ? 'say' : 'hear') : k; if (p.ck === key && p.cc && (p.cc.loop && STAY.has(key) || T < p.c1)) return p.cc;
+    const r = (p.cr = (((p.cr ?? p.seed * 9973) * 16807) % 2147483647 || 1)) / 2147483647, r2 = r * 97 % 1, L = (...a) => a[Math.floor(r * a.length)], first = p.ck === undefined; let n;
+    switch (key) {
+      case 'say': n = L('talk1_', 'talk2_', 'talk1_', 'talk2_', 'talk3_') + m; break; case 'hear': n = r2 < 0.16 ? 'nod_m' : r2 < 0.24 ? 'laugh_' + m : 'listen_' + m; break;
+      case DO.sit: n = r2 < 0.1 && m === 'm' ? 'sitshrug_m' : 'sit_' + m; break; case DO.phone: n = 'text_' + m; break; case DO.call: n = 'call_m'; break; case DO.eat: n = 'drink_m'; break; case DO.laugh: n = 'laugh_' + m; break; case DO.shrug: n = 'shrug_m'; break; case DO.clap: n = 'clap_m'; break;
+      case DO.dance: n = m === 'f' ? 'dance_f' : L('dance_m', 'dance2_m'); break; case DO.cheer: n = 'cheer_m'; break; case DO.wave: case DO.bye: n = 'wave_m'; break; case DO.look: n = 'look_' + m; break;
+      default: n = m === 'f' ? (r2 < 0.14 ? 'hair_f' : r2 < 0.3 ? 'look_f' : 'idle1_f') : r2 < 0.12 ? 'scratch_m' : r2 < 0.28 ? 'look_m' : L('idle1_m', 'idle2_m', 'idle3_m');
+    }
+    const c = C[n]; if (c !== p.cc) p.fade = 1; p.ck = key; p.cc = c; p.c0 = T - (first && c.loop || k === DO.dance ? r2 * c.len : 0); p.c1 = p.c0 + c.len; return c;
+  }
   set(b, z, x = 0, y = 0) { const a = this.a, i = B[b] * 3; a[i] = z; a[i + 1] = x; a[i + 2] = y; }
   add(b, z, x = 0, y = 0) { const a = this.a, i = B[b] * 3; a[i] += z; a[i + 1] += x; a[i + 2] += y; }
   /**
@@ -74,12 +104,10 @@ export class Poser {
   jaw(p, T) { const v = p.voice ?? (p.talk ? p.talk * max(0, 0.45 + 0.35 * sin(T * 17 + p.seed * 60) + 0.35 * sin(T * 11.3)) : 0); this.a[B.jaw * 3] -= v * 0.115; const b = (T + p.seed * 50) % (2.6 + p.seed * 2.4); this.a[B.lid * 3] = b < 0.13 ? -0.42 * sin(b / 0.13 * PI) : 0; }
   /** Angles to matrices (3 rows of 4 per bone) that move the rest mesh. Standing people are set down on their lowest foot. */
   solve(c, k, lift, out, at) {
-    const a = this.a, G = this.G, J = c.J, P = c.parent;
+    const Q = this.q, G = this.G, J = c.J, P = c.parent, ox = this.o[0], oz = this.o[2];
     for (let b = 0; b < NB; b++) {
-      const cz = cos(a[b * 3]), sz = sin(a[b * 3]), cx = cos(a[b * 3 + 1]), sx = sin(a[b * 3 + 1]), cy = cos(a[b * 3 + 2]), sy = sin(a[b * 3 + 2]), i = b * 12, p = P[b] * 12;
-      // Rz * Rx * Ry
-      const m0 = cz * cy - sz * sx * sy, m1 = -sz * cx, m2 = cz * sy + sz * sx * cy, m3 = sz * cy + cz * sx * sy, m4 = cz * cx, m5 = sz * sy - cz * sx * cy, m6 = -cx * sy, m7 = sx, m8 = cx * cy;
-      if (p < 0) { G[i] = m0; G[i + 1] = m1; G[i + 2] = m2; G[i + 4] = m3; G[i + 5] = m4; G[i + 6] = m5; G[i + 8] = m6; G[i + 9] = m7; G[i + 10] = m8; G[i + 3] = J[0]; G[i + 7] = J[1]; G[i + 11] = J[2]; continue; }
+      const i = b * 12, p = P[b] * 12, x_ = Q[b * 4], y_ = Q[b * 4 + 1], z_ = Q[b * 4 + 2], w_ = Q[b * 4 + 3], X = x_ + x_, Y = y_ + y_, Z = z_ + z_, m0 = 1 - y_ * Y - z_ * Z, m1 = x_ * Y - w_ * Z, m2 = x_ * Z + w_ * Y, m3 = x_ * Y + w_ * Z, m4 = 1 - x_ * X - z_ * Z, m5 = y_ * Z - w_ * X, m6 = x_ * Z - w_ * Y, m7 = y_ * Z + w_ * X, m8 = 1 - x_ * X - y_ * Y;
+      if (p < 0) { G[i] = m0; G[i + 1] = m1; G[i + 2] = m2; G[i + 4] = m3; G[i + 5] = m4; G[i + 6] = m5; G[i + 8] = m6; G[i + 9] = m7; G[i + 10] = m8; G[i + 3] = J[0] + ox; G[i + 7] = J[1]; G[i + 11] = J[2] + oz; continue; }
       const q = P[b] * 3, x = J[b * 3] - J[q], y = J[b * 3 + 1] - J[q + 1], z = J[b * 3 + 2] - J[q + 2];
       for (let r = 0; r < 12; r += 4) { const g = G[p + r], h = G[p + r + 1], l = G[p + r + 2]; G[i + r] = g * m0 + h * m3 + l * m6; G[i + r + 1] = g * m1 + h * m4 + l * m7; G[i + r + 2] = g * m2 + h * m5 + l * m8; G[i + r + 3] = g * x + h * y + l * z + G[p + r + 3]; }
     }

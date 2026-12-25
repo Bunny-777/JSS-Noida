@@ -1,3 +1,4 @@
+import { pace } from '../world/people.js';
 import * as THREE from 'three';
 import { clamp, lerp } from '../engine/util.js';
 import { DO } from '../world/pose.js';
@@ -7,7 +8,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), R = Math.random, lin =
 /** Run (or walk) p towards (x, y); then turn to face `f` (degrees). Returns the distance that is left. */
 export function go(p, x, y, top, dt, f) {
   const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), v = d < 0.12 ? 0 : Math.min(top, d * 3.2), k = Math.min(1, dt * 9); p.vx = lerp(p.vx || 0, d ? dx / d * v : 0, k); p.vy = lerp(p.vy || 0, d ? dy / d * v : 0, k); p.x += p.vx * dt; p.y += p.vy * dt; const s = Math.hypot(p.vx, p.vy), h = s > 0.7 ? Math.atan2(p.vy, p.vx) : (f ?? p.deg) * Math.PI / 180, q = wrap(h - p.deg * Math.PI / 180);
-  p.deg += q * 57.2958 * Math.min(1, dt * 9); p.w = s < 1.7 ? s / 1.5 : 1 + clamp((s - 1.7) / 3.4, 0, 1) * 0.95; p.ph += s * dt * (s > 2 ? 3.1 : 4.5); return d;
+  p.deg += q * 57.2958 * Math.min(1, dt * 9); p.w = s < 1.7 ? s / 1.5 : 1 + clamp((s - 1.7) / 3.4, 0, 1) * 0.95; p.ph += s * dt * pace(p, p.w); return d;
 }
 /** A short action: pose k plays for `len` seconds. */
 const act = (p, k, len = 0.6) => { p.pose = k; p.at = 0; p.al = len; }, acts = (P, dt) => { for (const p of P) if (p.al > 0) { p.at += dt; if (p.at > p.al) { p.al = 0; p.pose = 0; } } };

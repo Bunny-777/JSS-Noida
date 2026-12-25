@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Poser, NB, B, DO, BONES } from './pose.js';
+import { Motion, mix } from './motion.js';
 
 // The people themselves: bodies, clothes, hair and textures from public/people (made with MakeHuman, see README), drawn
 // as instances. Each visible person owns one row of a texture that holds the matrices of their joints.
@@ -28,7 +29,8 @@ function geometry(c, f, first) {
   const T = c.things, m = T.P.length / 3, n = nv + m, P = new Float32Array(n * 3), N = new Int8Array(n * 4), V = new Uint16Array(n * 2), Jn = new Uint8Array(n * 4), W = new Uint8Array(n * 4), D = new Uint8Array(n * 4);
   for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = pos[i * 4 + k] / 32767 * 2.2; N.set(nor.subarray(i * 4, i * 4 + 3), i * 4); D[i * 4] = nor[i * 4 + 3]; } V.set(uv); Jn.set(jo); W.set(we);
   for (let i = 0; i < m; i++) { const k = nv + i; for (let j = 0; j < 3; j++) { P[k * 3 + j] = T.P[i * 3 + j]; N[k * 4 + j] = T.N[i * 3 + j] * 127; D[k * 4 + 1 + j] = Math.sqrt(T.C[i * 3 + j]) * 255; } D[k * 4] = T.D[i * 2]; Jn[k * 4] = T.D[i * 2 + 1]; W[k * 4] = 255; }
-  const I = new Uint16Array(ni + m); I.set(ix); for (let i = 0; i < m; i++) I[ni + i] = nv + i;
+  const kur = KURTI.has(c.id) && first, keep = []; for (let i = 0; i < ni; i += 3) { const [a, b, e] = [ix[i], ix[i + 1], ix[i + 2]]; if (kur && D[a * 4] === 2 && P[a * 3 + 1] > 0.62 && P[b * 3 + 1] > 0.62 && P[e * 3 + 1] > 0.62) continue; keep.push(a, b, e); } // trousers under a kurti would show through it
+  const I = new Uint16Array(keep.length + m); I.set(keep); for (let i = 0; i < m; i++) I[keep.length + i] = nv + i;
   const g = new THREE.BufferGeometry(), A = (k, a, s, z) => g.setAttribute(k, new THREE.BufferAttribute(a, s, z)); A('position', P, 3); A('normal', N, 4, true); A('uv', V, 2, true); A('aJ', Jn, 4); A('aW', W, 4, true); A('aD', D, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2); return g;
 }
 
@@ -54,10 +56,11 @@ export class Crew {
   async load(low, tick = () => {}) {
     const base = import.meta.env.BASE_URL + 'people/', get = (u) => fetch(base + u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r; }), meta = await get('people.json').then((r) => r.json()); let done = 0;
     if (meta.bones.join() !== BONES.join()) throw new Error('people.json does not fit pose.js'); this.dep = this.patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), true);
+    new Motion().load(BONES, base).then((m) => { this.poser.motion = m; }).catch((e) => console.warn('No recorded movements', e));
     this.ch = await Promise.all(WHO.map(async (id) => {
       const w = meta.who[id] || meta.who.m3, f = meta.who[id] ? id : 'm3', [bin, img] = await Promise.all([get(f + '.bin').then((r) => r.arrayBuffer()), get(f + '.webp').then((r) => r.blob()).then((b) => createImageBitmap(b, low ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' } : { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
       const c = { id, J: new Float32Array(w.joints.flat()), parent: meta.parent, height: w.height }; c.seat = 0.5 - c.J[1]; c.things = things(c); const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
-      const mat = this.patch(new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, envMapIntensity: 0.9 }), false), file = { d: bin, o: 0 }; c.lod = [0, 1, 2].map((l) => this.mesh(geometry(c, file), mat, l === 0 ? 10 : 24)); tick(++done / WHO.length); return c;
+      const mat = this.patch(new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, envMapIntensity: 0.9 }), false), file = { d: bin, o: 0 }; c.lod = [0, 1, 2].map((l) => this.mesh(geometry(c, file, true), mat, l === 0 ? 10 : 24)); tick(++done / WHO.length); return c;
     })); return this;
   }
   mesh(g, mat, cap) { const m = new THREE.InstancedMesh(g, mat, cap); this.room(m, cap); m.customDepthMaterial = this.dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; this.group.add(m); return m; }
@@ -65,10 +68,10 @@ export class Crew {
   begin() { this.n = 0; for (const c of this.ch) for (const m of c.lod) m.count = 0; }
   /** Draw one person. M: matrix, l: detail level, w: gait, k: what they do. */
   put(p, M, l, w, k, T, dt) {
-    if (this.n >= ROWS) return; const c = this.ch[p.t], P = this.poser, a = P.angles(p, w, k, T), row = this.n++; let m = c.lod[l];
-    if (p.pk !== k) { if (p.pa && l < 2) { p.pf = p.pa.slice(); p.pt = 0; } p.pk = k; } if (l < 2) { if (p.pt < 1) { p.pt = Math.min(1, p.pt + dt / 0.35); const e = p.pt * p.pt * (3 - 2 * p.pt); for (let i = 0; i < a.length; i++) a[i] = p.pf[i] + (a[i] - p.pf[i]) * e; } (p.pa ||= new Float32Array(a.length)).set(a); }
+    if (this.n >= ROWS) return; const c = this.ch[p.t], P = this.poser, a = P.pose(p, w, k, T), row = this.n++; let m = c.lod[l];
+    if (p.pk !== k || p.fade) { if (p.pa && l < 2) { (p.pf ||= new Float32Array(a.length)).set(p.pa); p.po = p.oo; p.pt = 0; } p.pk = k; p.fade = 0; } if (l < 2) { if (p.pt < 1) { p.pt = Math.min(1, p.pt + dt / 0.4); const e = p.pt * p.pt * (3 - 2 * p.pt); mix(a, p.pf, 1 - e); if (p.po) { P.o[0] += (p.po[0] - P.o[0]) * (1 - e); P.o[2] += (p.po[1] - P.o[2]) * (1 - e); } } p.oo = [P.o[0], P.o[2]]; (p.pa ||= new Float32Array(a.length)).set(a); }
     P.solve(c, k, w > 1 ? 0.05 * (w - 1) * Math.abs(Math.sin(p.ph + 0.6)) + (p.up || 0) : p.up || 0, this.data, row * NB * 12); if (m.count >= m.cap) this.room(m, m.cap * 2);
-    const i = m.count++, g = m.geometry.attributes; m.instanceMatrix.array.set(M.elements, i * 16); g.iA.array[i * 2] = row; g.iA.array[i * 2 + 1] = (p.bag ? 1 : 0) | (k === DO.phone ? 2 : 0) | (k === DO.book ? 4 : 0) | (k === DO.bat ? 8 : 0) | (p.umb ? 16 : 0) | (k === DO.eat ? 32 : 0) | (k === DO.laptop ? 64 : 0) | (p.helmet ? 128 : 0);
+    const i = m.count++, g = m.geometry.attributes; m.instanceMatrix.array.set(M.elements, i * 16); g.iA.array[i * 2] = row; g.iA.array[i * 2 + 1] = (p.bag ? 1 : 0) | (k === DO.phone || k === DO.call ? 2 : 0) | (k === DO.book ? 4 : 0) | (k === DO.bat ? 8 : 0) | (p.umb ? 16 : 0) | (k === DO.eat ? 32 : 0) | (k === DO.laptop ? 64 : 0) | (p.helmet ? 128 : 0);
     g.iS.array.set(p.S1, i * 3); g.iT.array.set(p.T1, i * 3); g.iK.array.set(p.K1, i * 3); g.iB.array.set(p.B1, i * 3);
   }
   end() { this.tex.needsUpdate = this.n > 0; for (const c of this.ch) for (const m of c.lod) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; for (const k of this.K) m.geometry.attributes[k].needsUpdate = true; } } }

@@ -1,3 +1,4 @@
+import { pace } from '../world/people.js';
 import { clamp, lerp } from '../engine/util.js';
 import { DO } from '../world/pose.js';
 import { PAINTS } from '../world/cars.js';
@@ -30,7 +31,7 @@ export class Life {
   *walk(p, pts, v = 1.25, ahead) {
     const T = track(pts, 1.2); let s = 0, go = 0; p.S_ = 0; while (s < T.L - 0.05) {
       const a = on(T, s), b = on(T, s + 0.6), h = Math.atan2(b[1] - a[1], b[0] - a[0]); let stop = ahead ? ahead(s, T) : false; if (this.pl && this.pl.mode === 'walk') { const dx = this.pl.p.x - a[0], dy = -this.pl.p.z - a[1]; if (Math.hypot(dx, dy) < 1 && dx * Math.cos(h) + dy * Math.sin(h) > 0) stop = true; } if (p.stay) stop = true;
-      go = lerp(go, stop ? 0 : 1, Math.min(1, this.dt * 6)); s += v * go * this.dt; const q = on(T, s); p.x = q[0]; p.y = q[1]; p.w = go; p.ph += v * go * this.dt * 4.5; const d = wrap(h - p.deg * Math.PI / 180); if (!p.stay) p.deg += d * 57.2958 * Math.min(1, this.dt * 7); if ((p.gt = (p.gt || 0) - this.dt) < 0) { p.gt = 0.25; p.hh = clamp(this.col.height(q[0], -q[1], p.h + 1), 0, 0.9); } p.h = lerp(p.h, p.hh ?? p.h, Math.min(1, this.dt * 8)); yield;
+      go = lerp(go, stop ? 0 : 1, Math.min(1, this.dt * 6)); s += v * go * this.dt; const q = on(T, s); p.x = q[0]; p.y = q[1]; p.w = go; p.ph += v * go * this.dt * pace(p); const d = wrap(h - p.deg * Math.PI / 180); if (!p.stay) p.deg += d * 57.2958 * Math.min(1, this.dt * 7); if ((p.gt = (p.gt || 0) - this.dt) < 0) { p.gt = 0.25; p.hh = clamp(this.col.height(q[0], -q[1], p.h + 1), 0, 0.9); } p.h = lerp(p.h, p.hh ?? p.h, Math.min(1, this.dt * 8)); yield;
     } p.w = 0;
   }
   *turn(p, deg, t = 0.6) { const d = wrap((deg - p.deg) * Math.PI / 180) * 57.2958, a = p.deg; for (let k = 0; k < 1; k += this.dt / t) { p.deg = a + d * Math.min(1, k); p.w = 0.3; p.ph += this.dt * 5; yield; } p.deg = a + d; p.w = 0; }

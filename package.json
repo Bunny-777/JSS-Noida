@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource/mukta": "^5.3.1",
     "@fontsource/rozha-one": "^5.3.1",
     "clipper-lib": "^6.4.2",
