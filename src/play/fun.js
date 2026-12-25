@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { U } from '../engine/materials.js';
 import { clamp, lerp, TAU } from '../engine/util.js';
 import { DO } from '../world/pose.js';
+import { TAPRI } from '../world/street.js';
 
 export const TASKS = [['talk', 'Talk to a student'], ['chai', 'Have chai and a samosa at the stall by the cafeteria'], ['gate', 'Meet the guard at a hostel gate'], ['cricket', 'Bat an over of gully cricket'], ['volley', 'Finish a game of volleyball'], ['football', 'Play a full football match'], ['car', 'Drive a car from the student parking'], ['ride', 'Ride a scooty'], ['bell', 'Ring the temple bell'], ['library', 'Step into the library'], ['fest', 'Join the crowd at Zealicon night'], ['knock', 'Send somebody flying'], ['flop', 'Take a fall yourself (X)'], ['music', 'Turn on the car stereo (R)']];
 const STALL = [-59.2, -88.6], STAGE = [-27.5, -66.5], R = Math.random;
@@ -20,8 +21,8 @@ export class Fun {
   }
   // -- things to do ---------------------------------------------------------------------------------------------
   task(id) { if (this.done.has(id)) return; const t = TASKS.find((q) => q[0] === id); if (!t) return; this.done.add(id); this.app.s.done = [...this.done]; this.app.save(); this.app.audio.chime(); this.app.ui.toast(this.done.size === TASKS.length ? 'You have done it all. Asli JSSian!' : `Done: ${t[1]} (${this.done.size} of ${TASKS.length})`); }
-  near(e, n) { const d = Math.hypot(e - STALL[0], n - (STALL[1] - 2)); return d < 2.4 && this.sip <= 0 ? { t: 'Order chai and samosa', f: () => this.chai() } : null; }
-  chai() { this.sip = 16; this.app.voices.line(this.cook, 'f-chai'); this.app.ui.toast('One chai, one samosa. Enjoy!'); this.task('chai'); }
+  near(e, n) { const d = Math.hypot(e - STALL[0], n - (STALL[1] - 2)); if (this.sip > 0) return null; if (d < 2.4) return { t: 'Order chai and samosa', f: () => this.chai() }; return Math.hypot(e - TAPRI[0] - 1.6, n - TAPRI[1]) < 1.7 ? { t: 'Order a kulhad chai', f: () => this.chai(this.app.lane.owner) } : null; }
+  chai(by = this.cook) { this.sip = 16; this.app.voices.line(by, 'f-chai'); this.app.ui.toast('One chai, one samosa. Enjoy!'); this.task('chai'); }
   // -- rain -------------------------------------------------------------------------------------------------------
   makeRain() {
     const N = 3200, P = new Float32Array(N * 6), E = new Float32Array(N * 2); for (let i = 0; i < N; i++) { const x = R() * 32, y = R() * 18, z = R() * 32; P.set([x, y, z, x, y, z], i * 6); E[i * 2 + 1] = 0.5 + R() * 0.35; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.BufferAttribute(E, 1));

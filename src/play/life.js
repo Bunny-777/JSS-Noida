@@ -1,7 +1,7 @@
 import { pace } from '../world/people.js';
 import { clamp, lerp } from '../engine/util.js';
 import { DO } from '../world/pose.js';
-import { PAINTS } from '../world/cars.js';
+import { KINDS, PAINTS } from '../world/cars.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** A line with rounded corners, as points half a metre apart. R: how far before a corner the turn begins. */
@@ -48,8 +48,8 @@ export class Life {
       if ((tick -= this.dt) < 0) { tick = 0.12; stop = free > 0 ? 0 : this.blocked(v, d); } if (stop && v.s < 0.2) { held += this.dt; if (held > (stop === 2 ? 25 : 5)) { held = 0; free = 2.5; } } if (free > 0) free -= this.dt;
       const f = on(T, s + A), b = on(T, s - A), yaw = Math.atan2(f[1] - b[1], f[0] - b[0]), f2 = on(T, s + A + d * 2.5), b2 = on(T, s - A + d * 2.5), bend = Math.abs(wrap(Math.atan2(f2[1] - b2[1], f2[0] - b2[0]) - yaw)); const want = stop ? 0 : Math.min(vmax, vmax / (1 + bend * 5), 0.35 + Math.sqrt(3 * Math.max(0, (s1 - s) * d))); v.s = want > v.s ? Math.min(want, v.s + 1.7 * this.dt) : Math.max(want, v.s - (stop ? 7 : 3.4) * this.dt); s += v.s * d * this.dt;
       const g = on(T, s + A + 0.5), st = clamp(wrap(Math.atan2(g[1] - f[1], g[0] - f[0]) - yaw) * 1.1, -0.6, 0.6); v.steer = lerp(v.steer, st, Math.min(1, this.dt * 6)); v.yaw = yaw; v.e = (f[0] + b[0]) / 2; v.n = (f[1] + b[1]) / 2; const m = (I.ax[0] + I.ax[1]) / 2; v.e -= Math.cos(yaw) * m; v.n -= Math.sin(yaw) * m; v.roll += v.s * d * this.dt / I.r;
-      if (!this.far(v.e, v.n, 160)) { if ((v.gt = (v.gt || 0) - this.dt) < 0) { v.gt = 0.1; const x = Math.cos(yaw) * A, y = Math.sin(yaw) * A, hf = this.col.height(v.e + x, -(v.n + y), 1), hb = this.col.height(v.e - x, -(v.n - y), 1); v.hh = clamp((hf + hb) / 2, 0, 0.6); v.tt = clamp(Math.atan2(hf - hb, A * 2), -0.2, 0.2); } v.h = lerp(v.h, v.hh ?? v.h, Math.min(1, this.dt * 9)); v.tilt = lerp(v.tilt, v.tt || 0, Math.min(1, this.dt * 9)); } if (v.k === 'scooty') v.lean = lerp(v.lean, -clamp(v.s * v.s * Math.tan(v.steer) / 1.22 / 9.8, -0.4, 0.4), Math.min(1, this.dt * 5));
-      if (v.rider) { const p = v.rider, c = Math.cos(yaw), z = Math.sin(yaw); p.x = v.e - c * 0.40; p.y = v.n - z * 0.40; p.deg = yaw * 57.2958; p.h = v.h + 0.33; p.steer = v.steer; } yield;
+      if (!this.far(v.e, v.n, 160)) { if ((v.gt = (v.gt || 0) - this.dt) < 0) { v.gt = 0.1; const x = Math.cos(yaw) * A, y = Math.sin(yaw) * A, hf = this.col.height(v.e + x, -(v.n + y), 1), hb = this.col.height(v.e - x, -(v.n - y), 1); v.hh = clamp((hf + hb) / 2, 0, 0.6); v.tt = clamp(Math.atan2(hf - hb, A * 2), -0.2, 0.2); } v.h = lerp(v.h, v.hh ?? v.h, Math.min(1, this.dt * 9)); v.tilt = lerp(v.tilt, v.tt || 0, Math.min(1, this.dt * 9)); } if (I.two) v.lean = lerp(v.lean, -clamp(v.s * v.s * Math.tan(v.steer) / 1.22 / 9.8, -0.4, 0.4), Math.min(1, this.dt * 5));
+      if (v.rider) { const p = v.rider, c = Math.cos(yaw), z = Math.sin(yaw); const [x0, up] = I.seat; p.x = v.e + c * x0; p.y = v.n + z * x0; p.deg = yaw * 57.2958; p.h = v.h + up; p.steer = v.steer; } yield;
     } v.s = 0; return s;
   }
 }
@@ -62,7 +62,7 @@ export function parking(L) {
   const path = (b) => [[38, AISLE(b.n) + 0.6], [36.8, -128], [26, -137], [18, -144], [17, -156], [11, -162.6]], door = (b) => { const a = b.d * Math.PI / 180; return [b.e + Math.sin(a) * 1.35 + Math.cos(a) * 0.1, b.n - Math.cos(a) * 1.35 + Math.sin(a) * 0.1]; };
   const wave = () => { guard.pose = DO.point; guard.pt_ = L.t + 6; if (!L.far(guard.x, guard.y, 16) && L.t - last > 45 && L.app.state === 'play') { last = L.t; L.app.voices.line(guard, 'g-park'); } };
   function* arrive() {
-    const F = B.filter((b) => !b.v && !L.cars.at(b.e, b.n, 0.4)), b = r.pick(F); if (!b) return; const k = r.pick(['swift', 'city', 'brezza', 'thar', 'scorpio', 'fortuner']), v = L.cars.add({ k, e: 112, n: -240, deg: 90, col: r.pick(PAINTS[k]) }), a = AISLE(b.n), d = b.d * Math.PI / 180, z = Math.sin(d); v.busy = 1; b.v = v;
+    const F = B.filter((b) => !b.v && !L.cars.at(b.e, b.n, 0.4)), b = r.pick(F); if (!b) return; const k = r.pick(KINDS), v = L.cars.add({ k, e: 112, n: -240, deg: 90, col: r.pick(PAINTS[k]) }), a = AISLE(b.n), d = b.d * Math.PI / 180, z = Math.sin(d); v.busy = 1; b.v = v;
     const T = track([[112.4, -245], [112.6, -102.2], [97, -102.5], [92.4, -102.9], [92.3, a], [b.e, a, Math.min(5.2, Math.abs(b.n - a) - 0.4)], [b.e, b.n + z * 3]], 5.5), I = L.cars.info[k], m = (I.ax[0] + I.ax[1]) / 2; const near = T.L - 3 + z * z * m - 45; yield* L.drive(v, T, 2, near, 7.5); wave(); yield* L.drive(v, T, near, T.L - 3 + m, 3.4); v.busy = 0; v.steer = 0;
     const w = walkers.find((p) => p.off_); if (w) L.start((function* () { yield* L.wait(1.2); if (!L.far(b.e, b.n, 14)) L.app.audio.door(); const q = door(b); L.show(w, ...q, b.d); yield* L.walk(w, [q, [q[0], a + (b.n > a ? 1.4 : -1.4)], ...path(b)]); w.off_ = 1; })());
   }
@@ -80,7 +80,7 @@ export function parking(L) {
 /** Cars and scooties on their way round the campus, on the left as in all of India. */
 export function rounds(L) {
   const C = [[88.8, -104.2], [-87.6, -104.4], [-87.9, -112], [-91.2, -190], [-91.6, -244], [-86, -245.2], [-50, -245.7], [40, -246], [86, -245.6], [88.5, -240], [89.8, -110]], ring = [[0, -104.3], ...C.slice(1), C[0], [0.5, -104.3]], T = track(ring, 6), r = L.r;
-  for (const [k, s, vm, g] of [['scooty', 40, 6.2, 1], ['city', 180, 6.5], ['scooty', 330, 6.6, 0], ['thar', 470, 6.2]]) { const v = L.cars.add({ k, e: 0, n: -104, deg: 180, col: r.pick(PAINTS[k]) }); v.busy = 1; if (k === 'scooty') { const p = v.rider = L.person({ girl: g, bag: 1 }); p.pose = DO.ride; p.helmet = 1; p.rider = 1; p.off_ = 0; } L.start((function* () { let q = s; for (;;) { yield* L.drive(v, T, q, T.L - 1.5, vm); q = 1.5; } })()); }
+  for (const [k, s, vm, g] of [['scooty', 40, 6.2, 1], ['city', 180, 6.5], ['bullet', 330, 7.2, 0], ['thar', 470, 6.2]]) { const v = L.cars.add({ k, e: 0, n: -104, deg: 180, col: r.pick(PAINTS[k]) }); v.busy = 1; if (L.cars.info[k].two) { const p = v.rider = L.person({ girl: g, bag: 1 }); p.pose = DO.ride; p.helmet = 1; p.rider = 1; p.off_ = 0; } L.start((function* () { let q = s; for (;;) { yield* L.drive(v, T, q, T.L - 1.5, vm); q = 1.5; } })()); }
 }
 
 /**

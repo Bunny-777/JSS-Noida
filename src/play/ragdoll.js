@@ -84,7 +84,7 @@ export class Ragdolls {
   /** Vehicles near anybody who is falling push them along. */
   traffic(dt) {
     const R = this.R, seen = new Set(); for (const v of this.cars.list) { let near = 0; for (const d of this.list) if (d.state === 'fall' && Math.hypot(v.e - d.root.x, v.n + d.root.z) < 9) near = 1; if (!near) continue; seen.add(v); const I = this.cars.info[v.k]; let b = this.box.get(v); const q = _q.setFromAxisAngle(Y, v.yaw);
-      if (!b) { b = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(v.e, v.h, -v.n).setRotation(q)); const H = I.H, c = (l, h0, h1, w, x = 0) => this.world.createCollider(R.ColliderDesc.cuboid(l / 2, (h1 - h0) / 2, w / 2).setTranslation(x, (h0 + h1) / 2, 0).setFriction(0.35).setRestitution(0.1).setCollisionGroups(WORLD), b); if (I.two || v.k === 'scooty' || v.k === 'bullet') c(I.L, 0.15, 0.9, 0.4); else { c(I.L, 0.2, H * 0.56, I.W); c(I.L * 0.52, H * 0.5, H, I.W * 0.84, -I.L * 0.06); } this.box.set(v, b); }
+      if (!b) { b = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(v.e, v.h, -v.n).setRotation(q)); const H = I.H, c = (l, h0, h1, w, x = 0) => this.world.createCollider(R.ColliderDesc.cuboid(l / 2, (h1 - h0) / 2, w / 2).setTranslation(x, (h0 + h1) / 2, 0).setFriction(0.35).setRestitution(0.1).setCollisionGroups(WORLD), b); if (I.two) c(I.L, 0.15, 0.9, 0.4); else { c(I.L, 0.2, H * 0.56, I.W); c(I.L * 0.52, H * 0.5, H, I.W * 0.84, -I.L * 0.06); } this.box.set(v, b); }
       else { b.setNextKinematicTranslation({ x: v.e, y: v.h, z: -v.n }); b.setNextKinematicRotation(q); } }
     for (const [v, b] of this.box) if (!seen.has(v)) { this.world.removeRigidBody(b); this.box.delete(v); }
   }

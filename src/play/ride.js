@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../engine/util.js';
 
 const SPEC = { // cruising speed, speed with Shift, pull, camera distance
-  swift: [9, 18, 4.6, 6], city: [9, 19, 4.6, 6.4], brezza: [9, 18, 4.3, 6.4], thar: [8.5, 17, 4, 6.4], scorpio: [8.5, 18, 4, 6.8], fortuner: [9, 19, 4.4, 7.2], scooty: [7, 13, 3.6, 4],
+  swift: [9, 18, 4.6, 6], city: [9, 19, 4.6, 6.4], punch: [9, 18, 4.3, 6.4], thar: [8.5, 17, 4, 6.4], scorpio: [8.5, 18, 4, 6.8], fortuner: [9, 19, 4.4, 7.2], auto: [7, 12, 3.2, 5.4], bullet: [8, 17, 4.2, 4.4], scooty: [7, 13, 3.6, 4],
 }, GEARS = [0, 4, 8, 12.5, 18, 26], _o = {}, _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 /** A car or scooty with the visitor at the wheel. Works on one entry of W.cars and answers like Cart. */
 export class Ride {
   constructor(v, W, on = {}) {
-    const I = this.I = W.cars.info[v.k]; this.v = v; this.W = W; this.on = on; this.two = v.k === 'scooty'; this.spec = SPEC[v.k]; this.p = new THREE.Vector3(v.e, v.h, -v.n); this.yaw = v.yaw; this.s = 0; this.steer = 0; this.jolt = 0; this.pull = 0; this.wb = I.ax[0] - I.ax[1]; this.back = this.spec[3]; this.top = this.two ? 1.6 : I.H + 0.1; this.eye = this.two ? [-0.38, 1.5, 0] : [I.eye[0], I.eye[1] + 0.05, 0.36]; this.side = I.W / 2 + 0.42; v.busy = 1; v.lean = 0; for (const b of W.cars.bays) if (b.v === v) b.v = null;
+    const I = this.I = W.cars.info[v.k]; this.v = v; this.W = W; this.on = on; this.two = !!I.two; this.spec = SPEC[v.k]; this.p = new THREE.Vector3(v.e, v.h, -v.n); this.yaw = v.yaw; this.s = 0; this.steer = 0; this.jolt = 0; this.pull = 0; this.wb = I.ax[0] - I.ax[1]; this.back = this.spec[3]; this.top = this.two ? 1.6 : I.H + 0.1; this.eye = this.two ? [-0.38, 1.5, 0] : [I.eye[0], I.eye[1] + 0.05, I.eye[2] ?? 0.36]; this.side = I.W / 2 + 0.42; v.busy = 1; v.lean = 0; for (const b of W.cars.bays) if (b.v === v) b.v = null;
   }
   update(dt, i) {
     const I = this.I, [V0, V1, pull] = this.spec, t = i ? i.y : 0, V = i?.run ? V1 : V0, was = this.s; if (t * this.s < -0.05 || (i && i.up > 0)) this.s = this.s > 0 ? Math.max(0, this.s - 9 * dt) : Math.min(0, this.s + 9 * dt); else if (t) this.s = t > 0 ? (this.s < V ? Math.min(V, this.s + t * pull * dt * (1.15 - this.s / (V + 2))) : Math.max(V, this.s - 3 * dt)) : Math.max(-3.4, this.s + t * 3 * dt); else this.s = Math.abs(this.s) < 0.05 ? 0 : this.s - Math.sign(this.s) * Math.min(Math.abs(this.s), (0.5 + Math.abs(this.s) * 0.12) * dt); this.pull = lerp(this.pull, Math.max(0, t), 1 - Math.exp(-6 * dt));

@@ -24,7 +24,7 @@ export class Stereo {
   constructor(app) {
     this.app = app; this.loops = {}; this.own = []; this.cars = new Map(); this.now = null; this.n = 0; this.build(); shelf.all().then((L) => { for (const s of L || []) this.own.push({ name: s.name, url: URL.createObjectURL(s.blob) }); this.list(); }).catch(() => {});
     // which cars have their windows down
-    let i = 0; for (const v of app.W.cars.list) if (v.busy && v.k !== 'scooty') v.tune = i++; this.many = i;
+    let i = 0; for (const v of app.W.cars.list) if (v.busy && !app.W.cars.info[v.k].two) v.tune = i++; this.many = i;
   }
   loop(k) { return (this.loops[k] ??= beat(k)); }
   build() {

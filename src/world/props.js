@@ -8,8 +8,9 @@ import { U } from '../engine/materials.js';
 import { rng, TAU, samplePath } from '../engine/util.js';
 import { LAMPS_ARM, LAMPS_GLOBE, BENCHES, BINS, BAYS } from '../data/layout.js';
 import { COURT } from './plants.js';
+import { buildStreet } from './street.js';
 
-const MIX = ['swift', 'swift', 'swift', 'city', 'city', 'brezza', 'brezza', 'thar', 'scorpio', 'fortuner'];
+const MIX = ['swift', 'swift', 'swift', 'city', 'city', 'punch', 'punch', 'thar', 'scorpio', 'fortuner'];
 const TWO = ['#1c1d20', '#1c1d20', '#7c1519', '#23406e', '#5d6368', '#e9e7e1', '#2f5d4c', '#a9adb0', '#34363a'];
 
 /** National flag, three by two, drawn to the usual proportions. */
@@ -58,10 +59,11 @@ export function buildProps(M, X, trees, cars) {
   for (const [n, d] of [[-119.5, 90], [-131.5, -90], [-137, 90], [-149.6, -90]]) for (let e = 35; e < 80; e += 2.75) if (clear(e, n, 2.35)) { const b = { e, n, d, v: r() < 0.62 ? pc(e, n, d, 1) : null }; cars.bays.push(b); }
   for (const p of BAYS) { const dx = p.b[0] - p.a[0], dy = p.b[1] - p.a[1], l = Math.hypot(dx, dy), nx = -dy / l * p.side, ny = dx / l * p.side, a = Math.atan2(ny, nx) * 180 / Math.PI; for (let i = 0; i < p.n; i++) if (r() < 0.6) { const t = (i + 0.5) / p.n; pc(p.a[0] + dx * t + nx * p.d * 0.52, p.a[1] + dy * t + ny * p.d * 0.52, a); } }
   for (const [e, n, d] of [[-86.8, -170, 90], [80.4, -108.6 - 4.4, 0], [57, -245, 180], [-60, -244.9, 180]]) if (clear(e, n, 2)) pc(e, n, d);
-  const two = (e, n, d) => { const w = r() < 0.62, a = d + (r() - 0.5) * 8; if (w) cars.add({ k: 'scooty', e, n, deg: a, lean: -0.15, col: r.pick(PAINTS.scooty) }); else B.push({ m: at(e, n, a), c: rgb(r.pick(TWO)) }); };
+  const two = (e, n, d) => { const w = r(), a = d + (r() - 0.5) * 8, k = w < 0.24 ? 'bullet' : 'scooty'; if (w < 0.72) cars.add({ k, e, n, deg: a, lean: -0.15, col: r.pick(PAINTS[k]) }); else B.push({ m: at(e, n, a), c: rgb(r.pick(TWO)) }); };
   for (let n = -79.6; n > -80 && n < -44.5; n += 0.82) if (r() < 0.84) two(-95.2, n, 180); for (let i = 0; i < 40; i++) { const e = 30 + i * 0.86; if (r() < 0.8 && clear(e, -116.2, 1.5)) two(e, -116.2, 90); } for (let i = 0; i < 9; i++) if (r() < 0.85) two(-50.6 + i * 0.9, 30.6 + i * 0.55, 150); for (let i = 0; i < 7; i++) two(-56, 299.6 - i * 0.0 + i * 0.01, 90);
   for (const [e0, n0, de, dn, cnt, d] of [[-21, -165.4, 0.42, 0.42, 9, 135], [-47.6, 29.6, 0.5, 0.28, 10, 120], [-34, -250.4, -0.55, 0, 9, 90], [66, -273.8, 0.55, 0, 8, 90], [-50.4, 303.9, 0, 0.55, 0, 0]]) for (let i = 0; i < cnt; i++) if (r() < 0.85) Y.push({ m: at(e0 + de * i, n0 + dn * i, d + (r() - 0.5) * 10), c: rgb(r.pick(['#1f3f7a', '#7a1a1f', '#1a1b1d', '#1e6a4a', '#6b6f73'])) });
   add('bike', bike, B, { range: 130, radius: 1.2, tint: ['car'] }); add('bicycle', bicycle, Y, { range: 100, radius: 1.2, tint: ['car'], solid: false });
   add('cartP', (b) => cart(b), [at(10.4, -119.6, 135)], { range: 160 });
-  return { group, sets, cols, update(eye, fr, k = 1, dir) { for (const s of sets) s.update(eye, fr, k, dir); } };
+  const street = buildStreet(M, add); group.add(street.group);
+  return { group, sets, cols, street, update(eye, fr, k = 1, dir) { for (const s of sets) s.update(eye, fr, k, dir); } };
 }
