@@ -4,6 +4,9 @@ import { clamp, lerp } from '../engine/util.js';
 
 const LINE = Object.fromEntries(LINES.map((l) => [l[0], l])), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), base = import.meta.env.BASE_URL + 'voice/';
 
+/** How much louder or quieter a recording has to be so that everybody speaks up equally. */
+const level = (b) => { if (b.lv) return b.lv; const d = b.getChannelData(0); let s = 0, n = 0; for (let i = 0; i < d.length; i += 3) { const q = d[i] * d[i]; if (q > 4e-4) { s += q; n++; } } return (b.lv = clamp(0.15 / Math.sqrt(s / Math.max(1, n) || 1), 0.5, 2.4)); };
+
 /** Hindi voices in the world: recorded lines played from where the speaker stands, with a bubble and moving lips. */
 export class Voices {
   constructor(app) { this.app = app; this.buf = new Map(); this.live = new Set(); this.a = new Float32Array(512); }
@@ -19,8 +22,8 @@ export class Voices {
   }
   /** Speak from where p stands. Resolves `lead` seconds before the end, because people do not wait for each other to finish. */
   play(p, b, typed, en, vol = 1, lead = 0) {
-    const dur = b ? b.duration : 0.9 + typed.length * 0.055; if (this.live.has(p.sp)) this.stop(p); const s = p.sp = { p, t: 0, dur, lead, done: null }; this.live.add(s); p.talk = 1; this.app.ui.bubble(typed, p, en, dur * 1000 + 500);
-    if (b && this.ctx) { const c = this.ctx, n = s.src = c.createBufferSource(), g = c.createGain(), pan = s.pan = c.createPanner(), an = s.an = c.createAnalyser(); an.fftSize = 512; n.buffer = b; g.gain.value = 1.5 * vol; pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 2.6; pan.rolloffFactor = 1.5; pan.maxDistance = 60; this.place(s); n.connect(an); n.connect(g).connect(pan).connect(this.app.audio.out); n.start(); }
+    const rate = 0.965 + (p.seed || 0.5) * 0.08, dur = b ? b.duration / rate : 0.9 + typed.length * 0.055; if (this.live.has(p.sp)) this.stop(p); const s = p.sp = { p, t: 0, dur, lead, done: null }; this.live.add(s); p.talk = 1; this.app.ui.bubble(typed, p, en, dur * 1000 + 500);
+    if (b && this.ctx) { const c = this.ctx, n = s.src = c.createBufferSource(), g = c.createGain(), pan = s.pan = c.createPanner(), an = s.an = c.createAnalyser(); an.fftSize = 512; n.buffer = b; n.playbackRate.value = rate; g.gain.value = 1.5 * vol * level(b); pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 2.6; pan.rolloffFactor = 1.5; pan.maxDistance = 60; this.place(s); n.connect(an); n.connect(g).connect(pan).connect(this.app.audio.out); n.start(); }
     return new Promise((r) => { s.done = r; });
   }
   line(p, id, vol) { const l = LINE[id]; return this.say(p, id, l[3], l[4], vol, 350); }

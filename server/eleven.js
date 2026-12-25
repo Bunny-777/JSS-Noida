@@ -26,6 +26,8 @@ export class Eleven {
   cast() {
     return (this.casting ??= (async () => {
       let V = []; try { V = (await (await this.call('v2/voices?page_size=100')).json()).voices || []; } catch (e) { console.error('[voice] cannot list the voices, using the standard ones:', e.message); }
+      // the free plan only speaks with the standard voices, and says 402 to anything from the library
+      try { if ((await (await this.call('v1/user/subscription')).json()).tier === 'free') return { m: STOCK.m, f: STOCK.f, old: STOCK.old }; } catch { /* not allowed to ask */ }
       const L = (v) => v.labels || {}, indian = (v) => /indian|hindi/i.test(`${L(v).accent} ${L(v).language} ${v.name} ${v.description || ''}`) || L(v).language === 'hi' || (v.verified_languages || []).some((q) => q.language === 'hi'), out = {};
       for (const [k, g] of [['m', 'male'], ['f', 'female']]) { const own = V.filter((v) => L(v).gender === g && indian(v)).map((v) => v.voice_id), has = STOCK[k].filter((id) => !V.length || V.some((v) => v.voice_id === id)); out[k] = own.length > 1 ? own : [...own, ...has]; if (!out[k].length) out[k] = V.filter((v) => L(v).gender === g).map((v) => v.voice_id); if (!out[k].length) out[k] = STOCK[k]; }
       const aged = V.filter((v) => L(v).gender === 'male' && indian(v) && /old|middle/i.test(L(v).age || '')).map((v) => v.voice_id); out.old = aged.length ? aged : STOCK.old.filter((id) => !V.length || V.some((v) => v.voice_id === id)); if (!out.old.length) out.old = out.m; return out;
