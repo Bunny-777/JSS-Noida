@@ -7,7 +7,7 @@ import { Motion, mix } from './motion.js';
 // Parts of a body: 0 skin, 1 top, 2 trousers, 3 shoes, 4 hair, 5 worn things, 6 eyes and teeth, 7 dupatta, 8 bag, 9 and up: things in the hand.
 export const WHO = ['m0', 'm1', 'm2', 'm3', 'm4', 'sir', 'guard', 'f0', 'f1', 'f2', 'f3', 'maam', 'sm', 'sf'], IX = Object.fromEntries(WHO.map((w, i) => [w, i]));
 export const DENIM = new Set(['m0', 'm1', 'm2', 'm4', 'sir', 'guard', 'f0']), KURTI = new Set(['f1', 'f3', 'maam']);
-const ROWS = 320, HAND = { phone: 9, book: 10, bat: 11, umb: 12, cup: 13, laptop: 14, helmet: 15 };
+const _v = new THREE.Vector3(), ROWS = 320, HAND = { phone: 9, book: 10, bat: 11, umb: 12, cup: 13, laptop: 14, helmet: 15 };
 
 /** Boxes and tubes for things people hold, already in the rest pose of `c`. */
 function things(c) {
@@ -68,9 +68,9 @@ export class Crew {
   begin() { this.n = 0; for (const c of this.ch) for (const m of c.lod) m.count = 0; }
   /** Draw one person. M: matrix, l: detail level, w: gait, k: what they do. */
   put(p, M, l, w, k, T, dt) {
-    if (this.n >= ROWS) return; const c = this.ch[p.t], P = this.poser, a = P.pose(p, w, k, T), row = this.n++; let m = c.lod[l];
-    if (p.pk !== k || p.fade) { if (p.pa && l < 2) { (p.pf ||= new Float32Array(a.length)).set(p.pa); p.po = p.oo; p.pt = 0; } p.pk = k; p.fade = 0; } if (l < 2) { if (p.pt < 1) { p.pt = Math.min(1, p.pt + dt / 0.4); const e = p.pt * p.pt * (3 - 2 * p.pt); mix(a, p.pf, 1 - e); if (p.po) { P.o[0] += (p.po[0] - P.o[0]) * (1 - e); P.o[2] += (p.po[1] - P.o[2]) * (1 - e); } } p.oo = [P.o[0], P.o[2]]; (p.pa ||= new Float32Array(a.length)).set(a); }
-    P.solve(c, k, w > 1 ? 0.05 * (w - 1) * Math.abs(Math.sin(p.ph + 0.6)) + (p.up || 0) : p.up || 0, this.data, row * NB * 12); if (m.count >= m.cap) this.room(m, m.cap * 2);
+    if (this.n >= ROWS) return; const c = this.ch[p.t], P = this.poser, a = p.rag ? P.q : P.pose(p, w, k, T), row = this.n++; let m = c.lod[l]; if (p.rag) { a.set(p.rag.q); P.o.fill(0); }
+    if (p.rag) (p.pa ||= new Float32Array(a.length)).set(a); else if (p.pk !== k || p.fade) { if (p.pa && l < 2) { (p.pf ||= new Float32Array(a.length)).set(p.pa); p.po = p.oo; p.pt = 0; } p.pk = k; p.fade = 0; } if (l < 2 && !p.rag) { if (p.pt < 1) { p.pt = Math.min(1, p.pt + dt / 0.4); const e = p.pt * p.pt * (3 - 2 * p.pt); mix(a, p.pf, 1 - e); if (p.po) { P.o[0] += (p.po[0] - P.o[0]) * (1 - e); P.o[2] += (p.po[1] - P.o[2]) * (1 - e); } } p.oo = [P.o[0], P.o[2]]; (p.pa ||= new Float32Array(a.length)).set(a); }
+    P.solve(c, k, w > 1 ? 0.05 * (w - 1) * Math.abs(Math.sin(p.ph + 0.6)) + (p.up || 0) : p.up || 0, this.data, row * NB * 12, p.rag ? _v.copy(p.rag.root).sub(p.rag.base).divideScalar(p.hs) : null); if (m.count >= m.cap) this.room(m, m.cap * 2);
     const i = m.count++, g = m.geometry.attributes; m.instanceMatrix.array.set(M.elements, i * 16); g.iA.array[i * 2] = row; g.iA.array[i * 2 + 1] = (p.bag ? 1 : 0) | (k === DO.phone || k === DO.call ? 2 : 0) | (k === DO.book ? 4 : 0) | (k === DO.bat ? 8 : 0) | (p.umb ? 16 : 0) | (k === DO.eat ? 32 : 0) | (k === DO.laptop ? 64 : 0) | (p.helmet ? 128 : 0);
     g.iS.array.set(p.S1, i * 3); g.iT.array.set(p.T1, i * 3); g.iK.array.set(p.K1, i * 3); g.iB.array.set(p.B1, i * 3);
   }

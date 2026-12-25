@@ -23,6 +23,9 @@ export class Audio {
   horn(small) { if (this.ok()) for (const f of small ? [520, 660] : [392, 494]) this.tone(f, f * 0.995, 0, 0.42, 0.09, 'square'); }
   bump(v = 3) { if (this.ok()) { this.burst(180, 0.8, 0.22, Math.min(0.7, 0.14 * v)); this.tone(90, 45, 0, 0.2, 0.2); } }
   crack(v = 1) { if (this.ok()) { this.burst(1500, 1.1, 0.06, 0.7 * v); this.tone(420, 180, 0, 0.09, 0.22 * v, 'triangle'); } }
+  whoosh() { if (this.ok()) this.burst(620, 0.7, 0.17, 0.13); }
+  smack() { if (this.ok()) { this.burst(1250, 0.8, 0.05, 0.5); this.burst(300, 0.7, 0.13, 0.55); this.tone(170, 55, 0, 0.13, 0.3); } }
+  fall(v = 1) { if (this.ok()) { this.burst(210, 0.7, 0.2, 0.75 * v); this.tone(95, 42, 0, 0.18, 0.35 * v); this.burst(900, 0.6, 0.1, 0.12 * v, 'bandpass', this.out, 0.07); } }
   land(v = 1) { if (this.ok()) this.burst(420, 0.8, 0.16, 0.36 * v); }
   kick(v = 1) { if (this.ok() && v > 0.03) { this.burst(240, 0.9, 0.12, 0.5 * v); this.tone(130, 62, 0, 0.12, 0.16 * v); } }
   door() { if (this.ok()) { this.burst(300, 1.2, 0.35, 0.3); this.tone(240, 90, 0.05, 0.3, 0.06, 'sawtooth'); } }

@@ -29,10 +29,10 @@ export class Ride {
     this.p.x = clamp(this.p.x, -240, 240); this.p.z = clamp(this.p.z, -460, 460); this.sync(dt);
   }
   sync(dt = 0) { const v = this.v; v.e = this.p.x; v.n = -this.p.z; v.h = this.p.y; v.yaw = this.yaw; v.tilt = (this.tilt || 0) + (this.squat || 0); v.lean = this.lean || 0; v.steer = this.steer; v.roll += this.s * dt / this.I.r; v.s = this.s; }
-  /** Nobody is ever run over: the car stops by itself, and they complain. */
+  /** Slowly: the car stops for people, and they complain. Fast: they fly off (and get up again). */
   people(dt) {
     if (this.scold > 0) this.scold -= dt; if (Math.abs(this.s) < 0.2) return; const I = this.I, P = this.W.people, c = Math.cos(this.yaw), s = Math.sin(this.yaw), d = Math.sign(this.s), reach = I.L / 2 + 0.45 + this.s * this.s / 17;
-    for (const p of P.a) { if (p.fn !== P.fn || p.me || p.rider || p.D > 40) continue; const dx = p.wx - this.p.x, dy = p.wy + this.p.z, x = (dx * c + dy * s) * d, y = dy * c - dx * s; if (x < 0 || x > reach || Math.abs(y) > I.W / 2 + 0.4) continue; const v = Math.abs(this.s); this.s = d * Math.min(v, Math.sqrt(Math.max(0, 17 * (x - I.L / 2 - 0.45)))); if (v > 3 && !(this.scold > 0)) { this.scold = 5; p.hail = 2; this.on.scold?.(p); } }
+    for (const p of P.a) { if (p.fn !== P.fn || p.me || p.rider || p.D > 40) continue; const dx = p.wx - this.p.x, dy = p.wy + this.p.z, x = (dx * c + dy * s) * d, y = dy * c - dx * s; if (x < 0 || x > reach || Math.abs(y) > I.W / 2 + 0.4) continue; const v = Math.abs(this.s); if (v > 3.2 && this.on.hit) { if (p.rag || p.sh?.[3] || x > I.L / 2 + 0.25 + v * dt * 1.5) continue; if (this.on.hit(p, c * d, s * d, v, y)) { this.s *= this.two ? 0.55 : 0.86; continue; } } this.s = d * Math.min(v, Math.sqrt(Math.max(0, 17 * (x - I.L / 2 - 0.45)))); if (v > 3 && !(this.scold > 0)) { this.scold = 5; p.hail = 2; this.on.scold?.(p); } }
   }
   /** What the engine is doing: { v, rpm 0..1, load, kind }. */
   engine() { const v = Math.abs(this.s); if (this.two) return { rpm: clamp(0.12 + v / 14, 0, 1), load: this.pull, two: 1 }; let g = 1; while (g < 5 && v > GEARS[g]) g++; const lo = GEARS[g - 1] * 0.62, hi = GEARS[g]; return { rpm: v < 0.3 && this.pull < 0.1 ? 0.08 : clamp(0.16 + 0.8 * (v - lo) / (hi - lo), 0.1, 1), load: this.pull, big: this.I.off }; }

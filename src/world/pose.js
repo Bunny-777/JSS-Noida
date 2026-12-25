@@ -11,11 +11,11 @@ const WALK = [cyc([28, 23, 13, 2, -8, -12, -2, 19, 30, 31]), cyc([5, 16, 13, 7, 
 const RUN = [cyc([38, 32, 17, -2, -13, -6, 14, 38, 52, 48]), cyc([20, 40, 37, 22, 26, 60, 97, 98, 62, 25]), cyc([3, 15, 20, 4, -22, -18, -6, 0, 3, 4])];
 
 /** Everything someone can be doing. 0 to 5 are the numbers older parts of the campus use. */
-export const DO = { stand: 0, sit: 1, phone: 2, talk: 3, namaste: 4, book: 5, drive: 6, ride: 7, frisk: 8, arms: 9, check: 10, bat: 11, bowl: 12, serve: 13, dig: 14, wave: 15, kick: 16, cheer: 17, eat: 18, dance: 19, lean: 20, keep: 21, throw: 22, laptop: 23, point: 24, bye: 25, laugh: 26, shrug: 27, clap: 28, call: 29, look: 30 };
+export const DO = { stand: 0, sit: 1, phone: 2, talk: 3, namaste: 4, book: 5, drive: 6, ride: 7, frisk: 8, arms: 9, check: 10, bat: 11, bowl: 12, serve: 13, dig: 14, wave: 15, kick: 16, cheer: 17, eat: 18, dance: 19, lean: 20, keep: 21, throw: 22, laptop: 23, point: 24, bye: 25, laugh: 26, shrug: 27, clap: 28, call: 29, look: 30, punch: 31 };
 const SEATED = new Set([DO.sit, DO.drive, DO.ride, DO.laptop]);
 
 // Without a recorded clip; whose arms are worked out; whose head too; and what goes on in one clip for as long as it lasts.
-const OWN = new Set([DO.drive, DO.ride, DO.check, DO.bat, DO.bowl, DO.serve, DO.dig, DO.kick, DO.keep, DO.throw, DO.laptop]), ARMS = new Set([DO.namaste, DO.book, DO.frisk, DO.arms, DO.point]), HEAD = new Set([DO.namaste, DO.book]), STAY = new Set([DO.phone, DO.call, DO.eat, DO.dance, DO.cheer, DO.clap, DO.laugh]), LIMB = /^(clav|up|fore|hand|fa|fb)[LR]$/;
+const OWN = new Set([DO.drive, DO.ride, DO.check, DO.bat, DO.bowl, DO.serve, DO.dig, DO.kick, DO.keep, DO.throw, DO.laptop]), ARMS = new Set([DO.namaste, DO.book, DO.frisk, DO.arms, DO.point, DO.punch]), HEAD = new Set([DO.namaste, DO.book]), STAY = new Set([DO.phone, DO.call, DO.eat, DO.dance, DO.cheer, DO.clap, DO.laugh]), LIMB = /^(clav|up|fore|hand|fa|fb)[LR]$/;
 const mix2 = (A, G, t, bones) => { for (const i of bones) mix(A, G, t, i, i + 4); };
 const turn = (Q, i, y) => { const s = sin(y / 2), c = cos(y / 2), [x, v, z, w] = [Q[i], Q[i + 1], Q[i + 2], Q[i + 3]]; Q[i] = c * x + s * z; Q[i + 1] = c * v + s * w; Q[i + 2] = c * z - s * x; Q[i + 3] = c * w - s * v; };
 
@@ -82,6 +82,7 @@ export class Poser {
       case DO.wave: case DO.bye: arm('R', 0, 0.35, 0.55, 0, 2.05, 0, 0, 0.05); this.add('foreR', 0, 0.35 * sin(T * 8)); break;
       case DO.point: arm('R', 0, 1.25, 0.25, 0, 0.12, 0, 0, 0.2); yaw = 0.3; break;
       case DO.eat: { const q = max(0, sin(T * 0.9 + s * 9)) ** 2; arm('L', 0, 0.42, 0, 0.3, 1.4, 0, 0.1, 0.6); arm('R', 0, 0.45 + 0.35 * q, 0.05, 0.4, 1.45 + 0.65 * q, 0, 0.3 * q, 0.8); pitch = -0.12 + 0.1 * q; break; }
+      case DO.punch: { const q = p.at || 0, f = q < 0.1 ? q / 0.1 : max(0, 1 - (q - 0.1) / 0.3); arm('R', 0, 0.55 + 0.95 * f, 0.08, 0.35 * (1 - f), 2 * (1 - f) + 0.05, 0, 0, 1.3); arm('L', 0, 0.75, 0.05, 0.5, 1.95, 0, 0, 1.3); break; }
       case DO.lean: arm('L', 0, 0.1, 0.05, 0.3, 0.6); arm('R', 0, 0.1, 0.05, 0.3, 0.6); break;
       case DO.cheer: { const q = abs(sin(T * 5 + s * 6)); arm('L', 0, 2.5, 0.35, 0, 0.35 + 0.3 * q, 0, 0, 0.9); arm('R', 0, 2.6, 0.35, 0, 0.3 + 0.35 * q, 0, 0, 0.9); this.add('spine', 0.08); pitch = 0.15; break; }
       case DO.dance: { const b = T * 4.4 + s * 2, u = sin(b), v = cos(b), h = sin(b * 0.5); this.add('hips', 0, 0.1 * u, 0.22 * h); this.add('chest', 0.05 * v, -0.12 * u, -0.25 * h); arm('L', 0, 1.7 + 0.5 * u, 0.5 + 0.3 * v, 0, 1.1 + 0.4 * u, 0, 0, 0.3); arm('R', 0, 1.7 - 0.5 * u, 0.5 - 0.3 * v, 0, 1.1 - 0.4 * u, 0, 0, 0.3); for (const [S, z] of [['L', 1], ['R', -1]]) { const q = max(0, u * z); this.add('thigh' + S, 0.25 + 0.35 * q); this.add('calf' + S, -0.45 - 0.6 * q); this.add('foot' + S, 0.2 + 0.2 * q); } yaw = 0.3 * h; break; }
@@ -103,15 +104,15 @@ export class Poser {
   }
   jaw(p, T) { const v = p.voice ?? (p.talk ? p.talk * max(0, 0.45 + 0.35 * sin(T * 17 + p.seed * 60) + 0.35 * sin(T * 11.3)) : 0); this.a[B.jaw * 3] -= v * 0.115; const b = (T + p.seed * 50) % (2.6 + p.seed * 2.4); this.a[B.lid * 3] = b < 0.13 ? -0.42 * sin(b / 0.13 * PI) : 0; }
   /** Angles to matrices (3 rows of 4 per bone) that move the rest mesh. Standing people are set down on their lowest foot. */
-  solve(c, k, lift, out, at) {
+  solve(c, k, lift, out, at, root) {
     const Q = this.q, G = this.G, J = c.J, P = c.parent, ox = this.o[0], oz = this.o[2];
     for (let b = 0; b < NB; b++) {
       const i = b * 12, p = P[b] * 12, x_ = Q[b * 4], y_ = Q[b * 4 + 1], z_ = Q[b * 4 + 2], w_ = Q[b * 4 + 3], X = x_ + x_, Y = y_ + y_, Z = z_ + z_, m0 = 1 - y_ * Y - z_ * Z, m1 = x_ * Y - w_ * Z, m2 = x_ * Z + w_ * Y, m3 = x_ * Y + w_ * Z, m4 = 1 - x_ * X - z_ * Z, m5 = y_ * Z - w_ * X, m6 = x_ * Z - w_ * Y, m7 = y_ * Z + w_ * X, m8 = 1 - x_ * X - y_ * Y;
-      if (p < 0) { G[i] = m0; G[i + 1] = m1; G[i + 2] = m2; G[i + 4] = m3; G[i + 5] = m4; G[i + 6] = m5; G[i + 8] = m6; G[i + 9] = m7; G[i + 10] = m8; G[i + 3] = J[0] + ox; G[i + 7] = J[1]; G[i + 11] = J[2] + oz; continue; }
+      if (p < 0) { G[i] = m0; G[i + 1] = m1; G[i + 2] = m2; G[i + 4] = m3; G[i + 5] = m4; G[i + 6] = m5; G[i + 8] = m6; G[i + 9] = m7; G[i + 10] = m8; G[i + 3] = root ? root.x : J[0] + ox; G[i + 7] = root ? root.y : J[1]; G[i + 11] = root ? root.z : J[2] + oz; continue; }
       const q = P[b] * 3, x = J[b * 3] - J[q], y = J[b * 3 + 1] - J[q + 1], z = J[b * 3 + 2] - J[q + 2];
       for (let r = 0; r < 12; r += 4) { const g = G[p + r], h = G[p + r + 1], l = G[p + r + 2]; G[i + r] = g * m0 + h * m3 + l * m6; G[i + r + 1] = g * m1 + h * m4 + l * m7; G[i + r + 2] = g * m2 + h * m5 + l * m8; G[i + r + 3] = g * x + h * y + l * z + G[p + r + 3]; }
     }
-    let dy = lift; if (!SEATED.has(k)) { let lo = 9; for (const f of [B.footL, B.footR]) { const i = f * 12 + 4, j = f * 3; lo = min(lo, G[i] * (-0.055) + G[i + 1] * -J[j + 1] + G[i + 3], G[(f + 1) * 12 + 4] * 0.05 + G[(f + 1) * 12 + 5] * -J[(f + 1) * 3 + 1] + G[(f + 1) * 12 + 7]); } dy -= lo; } else dy += c.seat;
+    let dy = lift; if (root) dy = 0; else if (!SEATED.has(k)) { let lo = 9; for (const f of [B.footL, B.footR]) { const i = f * 12 + 4, j = f * 3; lo = min(lo, G[i] * (-0.055) + G[i + 1] * -J[j + 1] + G[i + 3], G[(f + 1) * 12 + 4] * 0.05 + G[(f + 1) * 12 + 5] * -J[(f + 1) * 3 + 1] + G[(f + 1) * 12 + 7]); } dy -= lo; } else dy += c.seat;
     for (let b = 0; b < NB; b++) { const i = b * 12, x = J[b * 3], y = J[b * 3 + 1], z = J[b * 3 + 2]; for (let r = 0; r < 12; r += 4) { const o = at + i + r; out[o] = G[i + r]; out[o + 1] = G[i + r + 1]; out[o + 2] = G[i + r + 2]; out[o + 3] = G[i + r + 3] - (G[i + r] * x + G[i + r + 1] * y + G[i + r + 2] * z) + (r === 4 ? dy : 0); G[i + r + 3] += r === 4 ? dy : 0; } }
   }
 }

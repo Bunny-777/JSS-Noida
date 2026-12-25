@@ -3,7 +3,7 @@ import { U } from '../engine/materials.js';
 import { clamp, lerp, TAU } from '../engine/util.js';
 import { DO } from '../world/pose.js';
 
-export const TASKS = [['talk', 'Talk to a student'], ['chai', 'Have chai and a samosa at the stall by the cafeteria'], ['gate', 'Meet the guard at a hostel gate'], ['cricket', 'Bat an over of gully cricket'], ['volley', 'Finish a game of volleyball'], ['football', 'Play a full football match'], ['car', 'Drive a car from the student parking'], ['ride', 'Ride a scooty'], ['bell', 'Ring the temple bell'], ['library', 'Step into the library'], ['fest', 'Join the crowd at Zealicon night']];
+export const TASKS = [['talk', 'Talk to a student'], ['chai', 'Have chai and a samosa at the stall by the cafeteria'], ['gate', 'Meet the guard at a hostel gate'], ['cricket', 'Bat an over of gully cricket'], ['volley', 'Finish a game of volleyball'], ['football', 'Play a full football match'], ['car', 'Drive a car from the student parking'], ['ride', 'Ride a scooty'], ['bell', 'Ring the temple bell'], ['library', 'Step into the library'], ['fest', 'Join the crowd at Zealicon night'], ['knock', 'Send somebody flying'], ['flop', 'Take a fall yourself (X)']];
 const STALL = [-59.2, -88.6], STAGE = [-27.5, -66.5], R = Math.random;
 const eq = (n, k) => 440 * 2 ** ((n + k) / 12);
 
