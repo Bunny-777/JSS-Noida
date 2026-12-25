@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './skyvis.js';
 
 // Shared uniforms: updated once per frame by main.js.
 export const U = {
@@ -58,17 +59,17 @@ const STUCCO = /* glsl */`{ float hz=vWp.x*.83+vWp.z*.61, a=fb(vec2(hz*.4,vWp.y*
 const WALL = /* glsl */`{
   float hz=vWp.x*.83+vWp.z*.61;
   float a=fb(vec2(hz*.13,vWp.y*.16)), b=vn(vec2(hz*2.1,vWp.y*.17+3.)), c=vn(vec2(hz*7.,vWp.y*.5));
-  diffuseColor.rgb*=1.+(a-.5)*.2;
-  diffuseColor.rgb*=1.-.17*smoothstep(.58,.95,b)*(.45+.55*c);
-  if(vWp.y>-1.) diffuseColor.rgb*=mix(.8,1.,smoothstep(0.,.9+a*.7,vWp.y));
+  diffuseColor.rgb*=1.+(a-.5)*.13;
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.85,.82),smoothstep(.6,.97,b)*(.45+.55*c)*.8);
+  if(vWp.y>-1.) diffuseColor.rgb*=mix(.87,1.,smoothstep(0.,.9+a*.7,vWp.y));
 }`;
 const FLOOR = /* glsl */`{
   float a=fb(vWp.xz*.09), b=fb(vWp.xz*.7+9.);
-  diffuseColor.rgb*=1.+(a-.5)*.34; diffuseColor.rgb*=1.-.2*smoothstep(.6,.85,b);
+  diffuseColor.rgb*=1.+(a-.5)*.2; diffuseColor.rgb*=1.-.1*smoothstep(.6,.85,b);
 }`;
 const ROAD = /* glsl */`{
   float a=fb(vWp.xz*.07), b=fb(vWp.xz*.45+4.);
-  diffuseColor.rgb*=1.+(a-.5)*.42; diffuseColor.rgb*=1.-.14*smoothstep(.55,.8,b);
+  diffuseColor.rgb*=1.+(a-.5)*.2; diffuseColor.rgb*=1.-.07*smoothstep(.55,.8,b); diffuseColor.rgb*=vec3(1.,.995,.985);
 }`;
 
 export function makeMaterials(T) {

@@ -67,7 +67,7 @@ export function makeLeafMaterial(M, q) {
         if(diffuseColor.a<.42) discard; diffuseColor.a=1.;
       #endif`);
   };
-  m.color.setScalar(255 / 160); m.customProgramCacheKey = () => 'leaf5'; M.leaf = m; void q; return m;
+  m.color.setScalar(255 / 160); m.defines = { ...m.defines, LEAFY: '' }; m.customProgramCacheKey = () => 'leaf5'; M.leaf = m; void q; return m;
 }
 
 // Geometry builder -----------------------------------------------------------------------------------------------

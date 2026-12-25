@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, rad, smooth } from './util.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { NOISE, U, setNight } from './materials.js';
+import { BOUNCE } from './skyvis.js';
 
 // Time-of-day key frames. Colours are artist-tuned; the sun path itself is the
 // real one for Noida (28.61 N) in early summer, when the campus is greenest.
@@ -11,9 +12,9 @@ const K = [
   [4.6, '#0a1230', '#1d2747', '#9db4ff', 0.70, '#2c3658', '#10172e', 1.65, 0.0018, 0.2],
   [5.4, '#2c4277', '#e0967c', '#ff8d55', 1.00, '#f0a58c', '#5a5578', 1.05, 0.0022, 1.2],
   [6.3, '#3f6caa', '#f3cba4', '#ffc08a', 4.00, '#ffe0c0', '#93909f', 0.88, 0.0019, 1.1],
-  [7.8, '#4a83c6', '#d6e2e6', '#ffe2c0', 5.40, '#ffffff', '#b4c0cc', 0.84, 0.0015, 0.7],
-  [12.0, '#2c6cc0', '#c2d8e8', '#fff3e0', 6.60, '#ffffff', '#b2bfcc', 0.73, 0.0011, 0.5],
-  [16.2, '#3873bd', '#d3dee4', '#ffe6c2', 5.60, '#ffffff', '#aab4c2', 0.81, 0.0014, 0.7],
+  [7.8, '#5b93cc', '#ecdfc9', '#ffd9ae', 5.30, '#fffaf0', '#c6c6c8', 0.90, 0.0021, 0.8],
+  [12.0, '#3f7fc6', '#dbe0dc', '#ffeccf', 6.20, '#ffffff', '#c0c8ce', 0.79, 0.0016, 0.55],
+  [16.2, '#4a83c2', '#eaddc6', '#ffdcae', 5.50, '#fff8ec', '#bdbdc2', 0.87, 0.0019, 0.8],
   [17.7, '#3f67a4', '#f4c492', '#ffb673', 4.30, '#ffdcb4', '#92899a', 0.92, 0.0015, 1.2],
   [18.7, '#30437c', '#e98f66', '#ff7a42', 1.30, '#ff9d74', '#58496c', 0.98, 0.0019, 1.5],
   [19.4, '#141d46', '#6d5470', '#9db4ff', 0.10, '#5b4b6a', '#1d1c38', 1.45, 0.0022, 0.4],
@@ -122,6 +123,7 @@ export class Sky {
     u.uGround.value.setRGB(0.21 * (s * this.sun.color.r + u.uZen.value.r * 0.8), 0.2 * (s * this.sun.color.g + u.uZen.value.g * 0.8), 0.14 * (s * this.sun.color.b + u.uZen.value.b * 0.8));
     this.scene.fog.color.copy(u.uHor.value).lerp(u.uZen.value, 0.12); this.scene.fog.density = this.haze;
     U.sunDir.value.copy(this.dir); U.day.value = clamp(this.sun.intensity / 2.6, 0, 1); U.sunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity / Math.PI);
+    { const s = this.sun.intensity * (0.35 + 0.65 * Math.max(this.dir.y, 0)) * (1 - this.night * 0.7) * 0.36; BOUNCE[0] = s * this.sun.color.r * 0.62; BOUNCE[1] = s * this.sun.color.g * 0.47; BOUNCE[2] = s * this.sun.color.b * 0.37; }
     if (M) setNight(M, smooth(0.35, 0.95, this.night));
     this.envDirty = true;
   }

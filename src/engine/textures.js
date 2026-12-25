@@ -118,22 +118,22 @@ export function makeTextures() {
       Hp[i] = grit[i] * 0.55 + mid[i] * 0.3; H[i] = Hp[i] - groove[i] * 1.6;
     }
     const col = (withG) => paint(S, (x, y, i, o) => {
-      const sp = grit[i]; let v = 226 + (sp - 0.5) * 78 + (blot[i] - 0.5) * 34 + (mid[i] - 0.5) * 22;
+      const sp = grit[i]; let v = 236 + (sp - 0.5) * 26 + (blot[i] - 0.5) * 16 + (mid[i] - 0.5) * 9;
       if (withG) v *= 1 - groove[i] * 0.5;
       o[0] = v; o[1] = v * (0.985 + (blot[i] - 0.5) * 0.03); o[2] = v * (0.965 + (mid[i] - 0.5) * 0.05);
     });
-    T.panel = setRep(dataTex(col(true), S, S), 3.6); T.panelN = setRep(normalFrom(H, S, 1.5), 3.6);
-    T.plaster = setRep(dataTex(col(false), S, S), 3.6); T.plasterN = setRep(normalFrom(Hp, S, 1.3), 3.6);
+    T.panel = setRep(dataTex(col(true), S, S), 3.6); T.panelN = setRep(normalFrom(H, S, 0.8), 3.6);
+    T.plaster = setRep(dataTex(col(false), S, S), 3.6); T.plasterN = setRep(normalFrom(Hp, S, 0.6), 3.6);
   }
   // --- asphalt --------------------------------------------------------------------
   {
     const a = fbm(s5, 128, 2, 21), b = fbm(s5, 4, 4, 22), c = fbm(s5, 48, 3, 23);
     T.asphalt = setRep(dataTex(paint(s5, (x, y, i, o) => {
-      let v = 122 + (a[i] - 0.5) * 52 + (b[i] - 0.5) * 30 + (a[i] > 0.76 ? 22 : 0);
+      let v = 132 + (a[i] - 0.5) * 24 + (b[i] - 0.5) * 16 + (a[i] > 0.76 ? 9 : 0);
       const crack = Math.abs(c[i] - 0.5) < 0.006 && b[i] > 0.52 ? 0.72 : 1;
       v *= crack; o[0] = v; o[1] = v; o[2] = v * 0.99;
     }), s5, s5), 3);
-    T.asphaltN = setRep(normalFrom(a, s5, 1.7), 3);
+    T.asphaltN = setRep(normalFrom(a, s5, 0.9), 3);
   }
   // --- interlocking zig-zag pavers -------------------------------------------------
   {
